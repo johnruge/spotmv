@@ -49,7 +49,7 @@ steps that happen outside the code.
 
 ### Stage 1: a demo anyone can open
 
-- [ ] **01 Set up the app.** Move the Python code to `legacy/`. Create the
+- [x] **01 Set up the app.** Move the Python code to `legacy/`. Create the
   Next.js app at the root with strict TypeScript, linting, unit tests, one
   browser test and security headers. Add them to the PR checks.
   *By hand: connect the repo to Vercel.*

@@ -1,0 +1,9 @@
+// Replaces Next's built-in page, whose inline styles the Content-Security-Policy blocks.
+export default function NotFound() {
+  return (
+    <main>
+      <h1>Page not found</h1>
+      <p>There is nothing at this address.</p>
+    </main>
+  );
+}
