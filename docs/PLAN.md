@@ -1,0 +1,100 @@
+# spotmv web: the plan
+
+Turn spotmv from a Python CLI into a web app: open two playlists side by side,
+drag songs or a whole artist between them, review the changes, confirm, undo.
+
+This file is the source of truth for what gets built and in what order. Each
+task below is one pull request. To change direction, edit this file.
+
+## Decisions
+
+| Question | Choice | Why |
+|---|---|---|
+| Language | TypeScript everywhere | One language, one set of types from the Spotify response to the screen, one deploy |
+| Framework | Next.js (React) on Vercel | Screen and server live in one app, and every PR gets its own preview link |
+| Do we need a backend? | Yes, but not a separate one | Spotify tokens must stay out of the browser, so Next.js server routes hold them and make every Spotify call |
+| Do we need a database? | Not until task 12 | Sign-in fits in an encrypted cookie and backups fit in the browser. The first thing that needs a database is the "request a spot" form |
+| Python CLI | Kept in `legacy/` as the reference, deleted in task 13 | It holds rules we learned the hard way; port them, then remove it |
+
+## How it fits together
+
+```
+browser  ->  Next.js server routes  ->  MusicService  ->  Spotify
+                                                      ->  fake Spotify (demo, tests)
+```
+
+`MusicService` is one TypeScript interface with two implementations. The demo
+and the tests use the fake one. Only a signed-in person uses the
+real one.
+
+## Rules carried over from the CLI
+
+1. Nothing is written until the user confirms the exact changes shown.
+2. Add to the destination before removing from the source. A failure halfway
+   leaves a duplicate, never a lost song.
+3. Tracks are the same only if their Spotify URI is the same.
+4. Save a backup before any write, and offer undo from it.
+5. Batch writes: 100 tracks for playlists, 50 for Liked Songs.
+6. Refuse to sort or restore playlists that contain local files, because
+   Spotify can't add them back.
+7. On `QUOTA_EXCEEDED`, stop. Don't retry. Tell the user when to come back.
+
+New for the web: just before writing, check the playlist's `snapshot_id`. If it
+changed since the user reviewed the changes, stop and ask them to review again.
+
+## Tasks
+
+Do them in order unless a task says it can run alongside another. "By hand" marks
+steps that happen outside the code.
+
+### Stage 1: a demo anyone can open
+
+- [ ] **01 Set up the app.** Move the Python code to `legacy/`. Create the
+  Next.js app at the root with strict TypeScript, linting, unit tests, one
+  browser test and security headers. Add them to the PR checks.
+  *By hand: connect the repo to Vercel.*
+- [ ] **02 Fake Spotify.** Define `MusicService` and an in-memory version with
+  invented playlists, artists and songs. It pages results and can be told to
+  fail partway through a write.
+- [ ] **03 Move and copy rules.** Port `planning.py`: moving, copying and
+  collecting an artist, as pure functions. (needs 02)
+- [ ] **04 Sort and duplicate rules.** Port `sort.py` and `dupes.py` as pure
+  functions. (needs 02, can run alongside 03)
+- [ ] **05 Playlist screen.** Playlists on the left, two open side by side,
+  running on the fake data at `/demo`. (needs 02)
+- [ ] **06 Drag and drop.** Drag one song, several, or a whole artist. Changes
+  collect in a tray. Everything also works by keyboard. (needs 03, 05)
+- [ ] **07 Review, confirm, undo.** Show exact before and after counts, apply,
+  save the backup, undo. Test a failure halfway through. (needs 06)
+- [ ] **08 Landing page.** Explains the project, leads with the demo, and says
+  how it was built. (can run alongside 06 and 07)
+
+**Checkpoint:** share the demo link. Decide what to change before stage 2.
+
+### Stage 2: real Spotify
+
+- [ ] **09 Sign in with Spotify.** PKCE login, tokens in an encrypted cookie
+  that browser code can't read, and a disconnect button that clears everything.
+  *By hand: add the redirect address in Spotify's dashboard and the secrets in Vercel.*
+- [ ] **10 Read real playlists.** Real `MusicService` reads, cached to protect
+  the shared quota, with a friendly message when it runs out. (needs 09)
+- [ ] **11 Write to real playlists.** Batched writes with the rules above.
+  (needs 07, 10) *By hand: try it on a throwaway playlist before merging.*
+
+### Stage 3: let people in
+
+- [ ] **12 Request a spot.** A form that stores name and Spotify email, a real
+  count of spots left, a version for when it's full, rate limits, and a way to
+  delete an entry. Adds Postgres with a least-privilege user.
+  *By hand: create the database, and add each person in Spotify's dashboard.*
+- [ ] **13 Self-hosting guide, and remove `legacy/`.** Write up running it with
+  your own Spotify app, tag the last CLI version, delete the Python code and
+  its checks. (needs 11)
+
+### Later, not planned yet
+
+- Plain-English edits with AI. Spotify's policy forbids putting its content into
+  AI models, so the model would only turn the user's sentence into a command.
+  Recheck the policy first.
+- Copying from other people's playlists, if one test request shows it works.
+- Applying for Spotify's Business tier, if people ask to join.
