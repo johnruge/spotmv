@@ -62,7 +62,7 @@ steps that happen outside the code.
   Next.js app at the root with strict TypeScript, linting, unit tests, one
   browser test and security headers. Add them to the PR checks.
   *By hand: connect the repo to Vercel.*
-- [ ] **02 Fake Spotify.** Define `MusicService` and an in-memory version with
+- [x] **02 Fake Spotify.** Define `MusicService` and an in-memory version with
   invented playlists, artists and songs. It pages results and can be told to
   fail partway through a write.
 - [ ] **03 Move and copy rules.** Moving, copying and collecting an artist, as
