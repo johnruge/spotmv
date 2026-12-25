@@ -6,3 +6,12 @@ __pycache__/
 venv/
 .DS_Store
 .pytest_cache/
+.env.*
+!.env.example
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+.vercel/
