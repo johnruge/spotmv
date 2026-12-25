@@ -1,17 +1,13 @@
 ## What changed
 
-Plan task:
-
 ## How it works
 
-<!-- Explain it so John could explain it in an interview. Name the one or two files to read first. -->
+<!-- In plain words. Name the one or two files to read first. -->
 
 ## How it was checked
 
-<!-- What you ran and what happened. -->
+<!-- What was run and what happened. Say what wasn't checked. -->
 
-Not checked:
+## Future plans and questions
 
-## Question for John
-
-<!-- The choice most worth pushing back on, and what the alternative was. -->
+<!-- What comes next, and any choice worth a second look. -->

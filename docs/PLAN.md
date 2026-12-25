@@ -20,11 +20,11 @@ task below is one pull request. To change direction, edit this file.
 
 ```
 browser  ->  Next.js server routes  ->  MusicService  ->  Spotify
-                                                      ->  fake Spotify (demo, tests, agents)
+                                                      ->  fake Spotify (demo, tests)
 ```
 
-`MusicService` is one TypeScript interface with two implementations. The demo,
-the tests and the agents use the fake one. Only a signed-in person uses the
+`MusicService` is one TypeScript interface with two implementations. The demo
+and the tests use the fake one. Only a signed-in person uses the
 real one.
 
 ## Rules carried over from the CLI
@@ -44,15 +44,15 @@ changed since the user reviewed the changes, stop and ask them to review again.
 
 ## Tasks
 
-Do them in order unless a task says it can run alongside another. "John" marks
-steps an agent can't do.
+Do them in order unless a task says it can run alongside another. "By hand" marks
+steps that happen outside the code.
 
 ### Stage 1: a demo anyone can open
 
 - [ ] **01 Set up the app.** Move the Python code to `legacy/`. Create the
   Next.js app at the root with strict TypeScript, linting, unit tests, one
   browser test and security headers. Add them to the PR checks.
-  *John: connect the repo to Vercel.*
+  *By hand: connect the repo to Vercel.*
 - [ ] **02 Fake Spotify.** Define `MusicService` and an in-memory version with
   invented playlists, artists and songs. It pages results and can be told to
   fail partway through a write.
@@ -75,18 +75,18 @@ steps an agent can't do.
 
 - [ ] **09 Sign in with Spotify.** PKCE login, tokens in an encrypted cookie
   that browser code can't read, and a disconnect button that clears everything.
-  *John: add the redirect address in Spotify's dashboard and the secrets in Vercel.*
+  *By hand: add the redirect address in Spotify's dashboard and the secrets in Vercel.*
 - [ ] **10 Read real playlists.** Real `MusicService` reads, cached to protect
   the shared quota, with a friendly message when it runs out. (needs 09)
 - [ ] **11 Write to real playlists.** Batched writes with the rules above.
-  (needs 07, 10) *John: try it on a throwaway playlist before merging.*
+  (needs 07, 10) *By hand: try it on a throwaway playlist before merging.*
 
 ### Stage 3: let people in
 
 - [ ] **12 Request a spot.** A form that stores name and Spotify email, a real
   count of spots left, a version for when it's full, rate limits, and a way to
   delete an entry. Adds Postgres with a least-privilege user.
-  *John: create the database; add each person by hand in Spotify's dashboard.*
+  *By hand: create the database, and add each person in Spotify's dashboard.*
 - [ ] **13 Self-hosting guide, and remove `legacy/`.** Write up running it with
   your own Spotify app, tag the last CLI version, delete the Python code and
   its checks. (needs 11)
