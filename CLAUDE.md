@@ -8,8 +8,9 @@ order. Read it before starting.
 - One task from the plan per pull request, on a branch named
   `task-NN-short-name`. Never push to `main`, and never merge: I review and
   merge everything myself.
-- Aim for under 400 changed lines, not counting lockfiles and generated files.
-  If a task is bigger, split it and say so in the PR.
+- Aim for 500 changed lines or fewer, not counting lockfiles and generated files.
+  Go up to about 1,000 only when splitting would make it harder to follow, and
+  say why in the PR.
 - Commit in small working steps with short, plain messages.
 - Tick the task's box in `docs/PLAN.md` in the same PR.
 - Run the checks before opening the PR and fill in the PR template honestly. If
@@ -45,4 +46,8 @@ tests beat many.
 
 ## Checks
 
-    ./venv/bin/python -m pytest -q
+    npm run lint
+    npm run typecheck
+    npm test
+    npm run build
+    npm run test:browser

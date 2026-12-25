@@ -5,8 +5,9 @@ and is becoming a web app: open two playlists side by side, drag songs or a whol
 artist between them, review the changes, confirm, undo.
 
 The web app is at an early stage. [docs/PLAN.md](docs/PLAN.md) says what is being
-built and in what order. The command-line tool still works and lives in
-[legacy/](legacy/README.md).
+built and in what order. The original command-line tool is no longer maintained,
+but its [last version](https://github.com/johnruge/spotmv/tree/432926e/legacy)
+is still in the history.
 
 ## Development
 
@@ -26,12 +27,4 @@ npm test
 npm run build
 npx playwright install chromium   # once
 npm run test:browser              # uses the build from the step before
-```
-
-The command-line tool has its own tests:
-
-```bash
-python3 -m venv venv
-./venv/bin/pip install -r legacy/requirements.txt -r legacy/requirements-dev.txt
-./venv/bin/python -m pytest -q
 ```

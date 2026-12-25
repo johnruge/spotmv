@@ -14,7 +14,7 @@ task below is one pull request. To change direction, edit this file.
 | Framework | Next.js (React) on Vercel | Screen and server live in one app, and every PR gets its own preview link |
 | Do we need a backend? | Yes, but not a separate one | Spotify tokens must stay out of the browser, so Next.js server routes hold them and make every Spotify call |
 | Do we need a database? | Not until task 12 | Sign-in fits in an encrypted cookie and backups fit in the browser. The first thing that needs a database is the "request a spot" form |
-| Python CLI | Kept in `legacy/` as the reference, deleted in task 13 | It holds rules we learned the hard way; port them, then remove it |
+| Python CLI | Removed | The web app replaces it. The rules it taught us are below, and its [last version](https://github.com/johnruge/spotmv/tree/432926e/legacy) stays in the history |
 
 ## How it fits together
 
@@ -38,6 +38,15 @@ real one.
 6. Refuse to sort or restore playlists that contain local files, because
    Spotify can't add them back.
 7. On `QUOTA_EXCEEDED`, stop. Don't retry. Tell the user when to come back.
+8. Match an artist by exact name, ignoring case, anywhere in a track's artist list.
+9. Moving removes every copy of a track from the source but adds it only once.
+10. Leave podcast episodes, local files and unplayable tracks alone when moving.
+11. Spotify can't remove one copy of a repeated track, only all of them. To drop
+    duplicates, remove the track, then add one copy back where the first one was,
+    working from the top down. Those tracks get today's date as their date added.
+12. Sorting replaces the first 100 tracks, then appends the rest in batches. That
+    can fail halfway, which is why rule 4 matters.
+13. Liked Songs isn't a playlist: it has its own endpoints and can't be sorted.
 
 New for the web: just before writing, check the playlist's `snapshot_id`. If it
 changed since the user reviewed the changes, stop and ask them to review again.
@@ -56,10 +65,10 @@ steps that happen outside the code.
 - [ ] **02 Fake Spotify.** Define `MusicService` and an in-memory version with
   invented playlists, artists and songs. It pages results and can be told to
   fail partway through a write.
-- [ ] **03 Move and copy rules.** Port `planning.py`: moving, copying and
-  collecting an artist, as pure functions. (needs 02)
-- [ ] **04 Sort and duplicate rules.** Port `sort.py` and `dupes.py` as pure
-  functions. (needs 02, can run alongside 03)
+- [ ] **03 Move and copy rules.** Moving, copying and collecting an artist, as
+  pure functions. (needs 02)
+- [ ] **04 Sort and duplicate rules.** Sorting and removing duplicates, as
+  pure functions. (needs 02, can run alongside 03)
 - [ ] **05 Playlist screen.** Playlists on the left, two open side by side,
   running on the fake data at `/demo`. (needs 02)
 - [ ] **06 Drag and drop.** Drag one song, several, or a whole artist. Changes
@@ -87,9 +96,8 @@ steps that happen outside the code.
   count of spots left, a version for when it's full, rate limits, and a way to
   delete an entry. Adds Postgres with a least-privilege user.
   *By hand: create the database, and add each person in Spotify's dashboard.*
-- [ ] **13 Self-hosting guide, and remove `legacy/`.** Write up running it with
-  your own Spotify app, tag the last CLI version, delete the Python code and
-  its checks. (needs 11)
+- [ ] **13 Self-hosting guide.** Write up running it with your own Spotify app.
+  (needs 11)
 
 ### Later, not planned yet
 
