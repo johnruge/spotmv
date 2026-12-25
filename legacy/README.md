@@ -27,6 +27,8 @@ unless you pass `--apply`.
 
 ## Setup
 
+Run these commands from the `legacy/` folder.
+
 1. Install dependencies (Python 3.9+) into a virtualenv in the project folder:
 
 ```bash
