@@ -1,11 +1,5 @@
 .env
-.auth-cache
-__pycache__/
-*.pyc
-.venv/
-venv/
 .DS_Store
-.pytest_cache/
 .env.*
 !.env.example
 node_modules/
