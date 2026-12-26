@@ -1,0 +1,109 @@
+.screen {
+  --line: light-dark(#ddd, #3a3a3a);
+  --quiet: light-dark(#595959, #b0b0b0);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 17rem 1fr 1fr;
+  gap: 1rem;
+  max-width: none;
+  height: 100dvh;
+  padding: 1rem;
+}
+
+.sidebar,
+.pane {
+  min-width: 0;
+  overflow: auto;
+}
+
+.pane {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.sidebar h1,
+.pane h2 {
+  margin: 0;
+  padding: 0.75rem;
+  font-size: 1.125rem;
+}
+
+.sidebar p,
+.message {
+  margin: 0;
+  padding: 0.75rem;
+}
+
+.sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.name,
+.detail {
+  display: block;
+  overflow-wrap: break-word;
+}
+
+.detail {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.sides {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.sides button {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.sides button[aria-pressed="true"] {
+  background: CanvasText;
+  color: Canvas;
+}
+
+.pane table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pane th,
+.pane td {
+  padding: 0.375rem 0.75rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.pane .time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 64rem) {
+  .screen {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .pane {
+    max-height: 70dvh;
+  }
+}
