@@ -69,7 +69,7 @@ steps that happen outside the code.
   pure functions. (needs 02)
 - [x] **04 Sort and duplicate rules.** Sorting and removing duplicates, as
   pure functions. (needs 02, can run alongside 03)
-- [ ] **05 Playlist screen.** Playlists on the left, two open side by side,
+- [x] **05 Playlist screen.** Playlists on the left, two open side by side,
   running on the fake data at `/demo`. (needs 02)
 - [ ] **06 Drag and drop.** Drag one song, several, or a whole artist. Changes
   collect in a tray. Everything also works by keyboard. (needs 03, 05)

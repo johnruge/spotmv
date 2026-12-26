@@ -18,6 +18,8 @@ npm ci
 npm run dev
 ```
 
+The demo is at `/demo`. It uses invented playlists, so it needs no Spotify account.
+
 The checks, which also run on every pull request:
 
 ```bash
