@@ -65,7 +65,7 @@ steps that happen outside the code.
 - [x] **02 Fake Spotify.** Define `MusicService` and an in-memory version with
   invented playlists, artists and songs. It pages results and can be told to
   fail partway through a write.
-- [ ] **03 Move and copy rules.** Moving, copying and collecting an artist, as
+- [x] **03 Move and copy rules.** Moving, copying and collecting an artist, as
   pure functions. (needs 02)
 - [ ] **04 Sort and duplicate rules.** Sorting and removing duplicates, as
   pure functions. (needs 02, can run alongside 03)
