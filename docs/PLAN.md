@@ -67,7 +67,7 @@ steps that happen outside the code.
   fail partway through a write.
 - [x] **03 Move and copy rules.** Moving, copying and collecting an artist, as
   pure functions. (needs 02)
-- [ ] **04 Sort and duplicate rules.** Sorting and removing duplicates, as
+- [x] **04 Sort and duplicate rules.** Sorting and removing duplicates, as
   pure functions. (needs 02, can run alongside 03)
 - [ ] **05 Playlist screen.** Playlists on the left, two open side by side,
   running on the fake data at `/demo`. (needs 02)
