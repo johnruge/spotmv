@@ -73,6 +73,8 @@ export type MusicErrorCode =
   | "invalid_request"
   /** Stop and don't retry. */
   | "quota_exceeded"
+  /** The backup couldn't be kept, so nothing was written. */
+  | "no_backup"
   | "unavailable";
 
 export class MusicError extends Error {

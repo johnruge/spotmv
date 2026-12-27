@@ -1,7 +1,8 @@
+import type { HistoryStore, Save } from "./history";
 import { MusicError, type MusicErrorCode, type MusicService, type Page, type Playlist, type PlaylistItem } from "./service";
 
 const CODES: readonly MusicErrorCode[] = [
-  "signed_out", "not_found", "forbidden", "invalid_request", "quota_exceeded", "unavailable",
+  "signed_out", "not_found", "forbidden", "invalid_request", "quota_exceeded", "no_backup", "unavailable",
 ];
 
 /** The user's own library, through this app's server. The browser never talks to Spotify. */
@@ -28,6 +29,17 @@ export class RemoteMusicService implements MusicService {
 
   replaceTracks(id: string, uris: readonly string[]): Promise<void> {
     return call(`/api/playlists/${id}/items`, "PUT", { uris });
+  }
+}
+
+/** Saves kept on this computer by the server, so they outlast the page. */
+export class RemoteHistory implements HistoryStore {
+  list(): Promise<readonly Save[]> {
+    return call("/api/history");
+  }
+
+  put(save: Save): Promise<void> {
+    return call("/api/history", "PUT", save);
   }
 }
 

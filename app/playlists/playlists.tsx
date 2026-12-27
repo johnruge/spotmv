@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { Desk } from "@/components/desk/desk";
 import { Popover } from "@/components/desk/popover";
-import { RemoteMusicService } from "@/lib/music/remote";
+import { RemoteHistory, RemoteMusicService } from "@/lib/music/remote";
 import styles from "./page.module.css";
 
 /** The same screen as the demo, on the user's real playlists. */
 export function Playlists() {
   const [service] = useState(() => new RemoteMusicService());
+  const [history] = useState(() => new RemoteHistory());
   return (
-    <Desk service={service}>
+    <Desk service={service} history={history}>
       <Popover label="Your Spotify" icon="person" className={styles.button}>
         <p>Connected to your Spotify. Changes you apply here are real.</p>
         <button
@@ -22,7 +23,7 @@ export function Playlists() {
         >
           Disconnect
         </button>
-        <p>Deletes the sign-in from this computer.</p>
+        <p>Deletes your sign-in and history from this computer.</p>
       </Popover>
     </Desk>
   );

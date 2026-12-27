@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
-import { LIKED_SONGS, MusicError, writeLimit, type MusicErrorCode, type MusicService } from "@/lib/music/service";
+import { LIKED_SONGS, MusicError, writeLimit, type MusicErrorCode } from "@/lib/music/service";
 import { clientId, localOrigin } from "./config";
 import { connectionFor } from "./connection";
+import type { SpotifyMusicService } from "./service";
 
 export const SESSION_COOKIE = "spotmv_session";
 
@@ -10,6 +11,7 @@ const STATUS: Record<MusicErrorCode, number> = {
   forbidden: 403,
   not_found: 404,
   invalid_request: 400,
+  no_backup: 500,
   quota_exceeded: 429,
   unavailable: 502,
 };
@@ -30,7 +32,7 @@ export function isOurs(request: NextRequest): boolean {
  */
 export async function answer(
   request: NextRequest,
-  work: (service: MusicService) => Promise<unknown>,
+  work: (service: SpotifyMusicService) => Promise<unknown>,
 ): Promise<Response> {
   try {
     if (!isOurs(request)) throw new MusicError("not_found", "Not available here");
@@ -57,17 +59,20 @@ export function readOffset(request: NextRequest): number {
   return offset;
 }
 
-/** The songs a write carries. An empty list is only right when replacing. */
-export async function readWrite(request: NextRequest, id: string, allowEmpty = false) {
+/** Reads a body no longer than `most`. */
+export async function readJson(request: NextRequest, most: number): Promise<unknown> {
   const text = await request.text();
-  if (text.length > 20_000) throw invalid();
-  let body: { uris?: unknown; position?: unknown } | null;
+  if (text.length > most) throw invalid();
   try {
-    body = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     throw invalid();
   }
-  const { uris, position } = body ?? {};
+}
+
+/** The songs a write carries. An empty list is only right when replacing. */
+export async function readWrite(request: NextRequest, id: string, allowEmpty = false) {
+  const { uris, position } = ((await readJson(request, 20_000)) ?? {}) as { uris?: unknown; position?: unknown };
   const kinds = id === LIKED_SONGS ? /^spotify:track:[A-Za-z0-9]{1,64}$/ : /^spotify:(track|episode):[A-Za-z0-9]{1,64}$/;
   if (
     !Array.isArray(uris) ||

@@ -5,10 +5,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { Brand } from "@/components/ui/brand";
 import buttons from "@/components/ui/button.module.css";
 import { Icon } from "@/components/ui/icons";
+import type { HistoryStore } from "@/lib/music/history";
 import type { MusicError, MusicService } from "@/lib/music/service";
 import styles from "./desk.module.css";
 import { DragProvider, useDrag, type Payload, type Target } from "./drag";
 import { closeIn, openAt, openIn, resize, type Slots } from "./layouts";
+import { History } from "./history";
 import { LibraryPanel, type LibraryState } from "./library";
 import { Pane } from "./pane";
 import { Review } from "./review";
@@ -25,6 +27,8 @@ const NOT_YOURS = "You can only add to your own playlists";
 
 interface Props {
   readonly service: MusicService;
+  /** Where saves are kept, to go back to. */
+  readonly history: HistoryStore;
   /** The playlists to start with. Null leaves a place empty. Without it, the first few open. */
   readonly initialOpen?: Slots;
   /** An artist worth searching for, to show how it works. */
@@ -34,8 +38,8 @@ interface Props {
 }
 
 /** The whole editing screen. It works with any MusicService. */
-export function Desk({ service, initialOpen, suggestion, children }: Props) {
-  const desk = useDesk(service);
+export function Desk({ service, history, initialOpen, suggestion, children }: Props) {
+  const desk = useDesk(service, history);
   const [chosen, setSlots] = useState<Slots | null>(initialOpen ?? null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const { library, projection, stage, say } = desk;
@@ -130,6 +134,7 @@ function Surface({
   const [searching, setSearching] = useState(false);
   const [parcel, setParcel] = useState<Parcel | null>(null);
   const [reviewing, setReviewing] = useState(false);
+  const [lookingBack, setLookingBack] = useState(false);
   const [hasStaged, setHasStaged] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const { projection, changes, run, stage, unstage } = desk;
@@ -213,7 +218,18 @@ function Surface({
             onDensity={setDensity}
           />
         </div>
-        <div className={styles.extra}>{children}</div>
+        <div className={styles.extra}>
+          <button
+            type="button"
+            className={styles.history}
+            aria-label="History"
+            title="History"
+            onClick={() => setLookingBack(true)}
+          >
+            <Icon name="history" />
+          </button>
+          {children}
+        </div>
       </header>
 
       <div className={styles.library}>
@@ -280,6 +296,18 @@ function Surface({
             setSearching(false);
             if (stage(change)) setSelection(null);
           }}
+        />
+      )}
+      {lookingBack && run.status === "idle" && (
+        <History
+          saves={desk.saves}
+          lists={saved}
+          waiting={changes.length > 0}
+          onGoBack={(save) => {
+            setLookingBack(false);
+            void desk.goBack(save);
+          }}
+          onClose={() => setLookingBack(false)}
         />
       )}
       {(run.status !== "idle" || (reviewing && steps.length > 0)) && (

@@ -26,6 +26,9 @@ export type Outcome =
 
 export type OnProgress = (done: number, total: number) => void;
 
+/** Called with the lists as they are, just before the first write. If it fails, nothing is written. */
+export type BeforeWriting = (lists: readonly ReadList[]) => Promise<void>;
+
 export async function readList(service: MusicService, id: string): Promise<ReadList> {
   // The snapshot comes first: a change made while reading then shows up as a mismatch.
   return readItems(service, await service.getPlaylist(id));
@@ -45,13 +48,14 @@ export async function applyProjection(
   base: ReadonlyMap<string, ReadList>,
   { steps }: Projection,
   onProgress: OnProgress,
+  beforeWriting?: BeforeWriting,
 ): Promise<Outcome> {
   const active = steps.filter(({ plan }) => plan.writes.length > 0);
   const writes = active.flatMap(({ plan }) => plan.writes);
   const written = new Set(writes.map(({ listId }) => listId));
   const used = new Set([...written, ...active.flatMap(({ change }) => listsIn(change))]);
   const read = (ids: Set<string>) => [...ids].map((id) => base.get(id)!);
-  return write(service, read(used), read(written), writes, onProgress);
+  return write(service, read(used), read(written), writes, onProgress, beforeWriting);
 }
 
 /**
@@ -62,6 +66,7 @@ export async function undo(
   service: MusicService,
   backup: Backup,
   onProgress: OnProgress,
+  beforeWriting?: BeforeWriting,
 ): Promise<Outcome> {
   let before: readonly ReadList[];
   let after: readonly ReadList[];
@@ -78,9 +83,20 @@ export async function undo(
   } catch (error) {
     return { status: "stopped", backup, error: asMusicError(error) };
   }
-  const outcome = await write(service, after, before, writes, onProgress);
+  const outcome = await write(service, after, before, writes, onProgress, beforeWriting);
   // If it couldn't even start, the backup it was given is still the one to use.
   return outcome.status === "stopped" ? { ...outcome, backup: outcome.backup ?? backup } : outcome;
+}
+
+/** Sends the writes that go back to an earlier save, worked out from these lists. */
+export function goBack(
+  service: MusicService,
+  now: readonly ReadList[],
+  writes: readonly Write[],
+  onProgress: OnProgress,
+  beforeWriting?: BeforeWriting,
+): Promise<Outcome> {
+  return write(service, now, now, writes, onProgress, beforeWriting);
 }
 
 /** Adds back what is missing without removing anything, for lists that were edited since. */
@@ -88,11 +104,12 @@ export async function returnMissing(
   service: MusicService,
   backup: Backup,
   onProgress: OnProgress,
+  beforeWriting?: BeforeWriting,
 ): Promise<Outcome> {
   try {
     const now = await readAgain(service, await stillThere(service, backup.before));
     const writes = planReturnMissing(now, backup.before.filter(({ id }) => now.some((list) => list.id === id)));
-    const outcome = await write(service, now, now, writes, onProgress);
+    const outcome = await write(service, now, now, writes, onProgress, beforeWriting);
     // Keep the first backup: it is the one that has every song.
     return outcome.status === "stopped" ? { ...outcome, backup } : outcome;
   } catch (error) {
@@ -146,6 +163,7 @@ async function write(
   before: readonly ReadList[],
   writes: readonly Write[],
   onProgress: OnProgress,
+  beforeWriting?: BeforeWriting,
 ): Promise<Outcome> {
   let outdated: ReadList[];
   try {
@@ -156,6 +174,12 @@ async function write(
   }
   if (outdated.length > 0) {
     return { status: "outdated", listIds: outdated.map(({ id }) => id) };
+  }
+  const start = before.map(({ id }) => expected.find((list) => list.id === id)!);
+  try {
+    if (writes.length > 0) await beforeWriting?.(start);
+  } catch (error) {
+    return { status: "stopped", backup: null, error: asMusicError(error) };
   }
 
   let failure: MusicError | null = null;
@@ -173,7 +197,7 @@ async function write(
   // Read again instead of assuming, because a write that failed may have arrived.
   let after: readonly ReadList[] | null = null;
   try {
-    after = await (failure ? readAgain(service, before) : readSettled(service, before.map(({ id }) => expected.find((list) => list.id === id)!), writes));
+    after = await (failure ? readAgain(service, before) : readSettled(service, start, writes));
   } catch (error) {
     failure ??= asMusicError(error);
   }

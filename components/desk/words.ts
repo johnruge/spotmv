@@ -1,4 +1,5 @@
 import type { MusicError } from "@/lib/music/service";
+import type { TrackList } from "@/lib/music/plan";
 import type { Step } from "@/lib/music/staging";
 import type { SortKey } from "@/lib/music/tidy";
 
@@ -76,6 +77,13 @@ function sourceCount({ writes }: Step["plan"]): number {
   return new Set(writes.filter(({ kind }) => kind === "remove").map(({ listId }) => listId)).size;
 }
 
+/** A list that keeps its length was either put in another order or had songs swapped. */
+export function sameCount(saved: TrackList, list: TrackList): string {
+  const before = new Set(saved.items.map(({ track }) => track.uri));
+  const added = list.items.filter(({ track }) => !before.has(track.uri)).length;
+  return added === 0 ? "New order" : `+${added} −${added}`;
+}
+
 /** Why something didn't work, in words that help. */
 export function reason({ code, retryAt }: MusicError): string {
   switch (code) {
@@ -85,6 +93,8 @@ export function reason({ code, retryAt }: MusicError): string {
       return `Spotify’s limit for this app has been reached. Try again ${retryAt ? `after ${formatMoment(retryAt)}` : "tomorrow"}.`;
     case "forbidden":
       return "Spotify didn’t allow that. The person who made the Spotify app needs Premium, and anyone else has to be added to it.";
+    case "no_backup":
+      return "The backup couldn’t be saved on this computer.";
     case "not_found":
       return "One of the playlists is gone.";
     default:

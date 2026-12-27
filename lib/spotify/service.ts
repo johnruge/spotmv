@@ -39,7 +39,7 @@ export class SpotifyMusicService implements MusicService {
 
   constructor(
     private readonly request: SpotifyRequest,
-    private readonly userId: string,
+    readonly userId: string,
   ) {}
 
   async listPlaylists(offset = 0): Promise<Page<Playlist>> {

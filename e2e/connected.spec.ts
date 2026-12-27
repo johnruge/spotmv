@@ -22,7 +22,7 @@ async function connect(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Long drive" })).toContainText("130 songs");
 }
 
-test("connecting, moving an artist for real, and disconnecting", async ({ page, context }) => {
+test("connecting, moving an artist for real, going back and disconnecting", async ({ page, context }) => {
   await connect(page);
 
   await page.getByRole("button", { name: "Move The Odds to a playlist" }).nth(1).click();
@@ -36,6 +36,17 @@ test("connecting, moving an artist for real, and disconnecting", async ({ page, 
   await page.reload();
   await expect(page.getByRole("region", { name: "Long drive" })).toContainText("65 songs");
   await expect(page.getByRole("region", { name: "Short walk" })).toContainText("71 songs");
+
+  // The history outlasts the page, and going back can itself be gone back from.
+  for (const [length, count] of [["130 songs", 1], ["65 songs", 2]] as const) {
+    await page.getByRole("button", { name: "History" }).click();
+    await expect(page.getByRole("button", { name: /^Go back to before:/ })).toHaveCount(count);
+    await page.getByRole("button", { name: /^Go back to before:/ }).first().click();
+    await page.getByRole("dialog", { name: "Go back" }).getByRole("button", { name: "Go back" }).click();
+    await expect(page.getByRole("status")).toContainText("Back to before");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Long drive" })).toContainText(length);
+  }
 
   // Nothing in the browser can read the sign-in.
   expect(await page.evaluate(() => document.cookie)).toBe("");

@@ -1,0 +1,50 @@
+.empty {
+  padding: 0.5rem 1.5rem 2rem;
+  color: var(--quiet);
+}
+
+.note {
+  padding-bottom: 0.75rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.saves {
+  padding-bottom: 1rem;
+}
+
+.saves li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.saves li > div {
+  min-width: 0;
+}
+
+.saves time,
+.saves small {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.saves p {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.saves button,
+.choices button {
+  flex: none;
+}
+
+.choices {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
