@@ -286,35 +286,17 @@
 }
 
 .artists {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  padding: 0 0.875rem 0.625rem;
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: rgb(0 0 0 / 0.14);
 }
 
-.artist {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.3125rem 0.6875rem 0.3125rem 0.5625rem;
-  border-radius: 1rem;
-  background: rgb(255 255 255 / 0.12);
-  color: var(--text);
+.artists p {
+  padding: 0.25rem 0.5rem 0.375rem;
+  color: var(--quiet);
   font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: grab;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.artist:hover {
-  background: rgb(255 255 255 / 0.17);
-}
-
-.artist b {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .scroller {

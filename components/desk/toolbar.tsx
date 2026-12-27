@@ -26,7 +26,7 @@ export function Toolbar({
   return (
     <div className={styles.toolbar} role="group" aria-label="View">
       <div className={styles.grouping} role="group" aria-label="Show">
-        {(["songs", "artists"] as const).map((name) => (
+        {(["artists", "songs"] as const).map((name) => (
           <button key={name} type="button" aria-pressed={name === grouping} onClick={() => onGrouping(name)}>
             {name === "songs" ? "Songs" : "Artists"}
           </button>

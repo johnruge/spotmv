@@ -118,7 +118,7 @@ function Surface({
   children: ReactNode;
 }) {
   const drag = useDrag();
-  const [grouping, setGrouping] = useState<Grouping>("songs");
+  const [grouping, setGrouping] = useState<Grouping>("artists");
   const [density, setDensity] = useState<Density>("comfortable");
   const [narrow, setNarrow] = useState(false);
   const [query, setQuery] = useState("");

@@ -75,8 +75,9 @@ export default function Home() {
           <div>
             <h2>What’s next</h2>
             <p>
-              Signing in with Spotify is the next piece, so for now this is a demo. Spotify limits
-              personal apps to five invited people, so the first version will be small.
+              Editing real playlists is the next piece. Spotify only opens an app to everyone when a
+              registered business runs it, so this site stays a demo. You will run spotmv on
+              your own computer, with your own free Spotify app.
             </p>
           </div>
         </section>

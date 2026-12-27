@@ -5,8 +5,9 @@ by side, search for an artist, and drag all their songs onto a playlist. Review
 the changes, apply them, and undo them if you change your mind.
 
 **[Try the demo](https://spotmv.vercel.app/demo)**. It runs on made-up playlists,
-so it needs no Spotify account. Signing in with a real one is the next step:
-[docs/PLAN.md](docs/PLAN.md) says what is being built and in what order.
+so it needs no Spotify account. Using your own playlists, from a copy running on
+your own computer, is the next step: [docs/PLAN.md](docs/PLAN.md) says what is
+being built and in what order.
 
 spotmv started as a command-line tool. Its
 [last version](https://github.com/johnruge/spotmv/tree/432926e/legacy) is still in
@@ -42,3 +43,7 @@ npm run build
 npx playwright install chromium   # once
 npm run test:browser              # uses the build from the step before
 ```
+
+## Licence
+
+[MIT](LICENSE)

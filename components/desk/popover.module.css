@@ -56,6 +56,11 @@
   font-weight: 550;
 }
 
+.menu h3:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+
 .menu p {
   padding: 0.375rem 0.625rem 0.5rem;
   color: var(--quiet);

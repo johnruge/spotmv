@@ -60,6 +60,13 @@ export function searchLibrary(
   };
 }
 
+/** How to line up a playlist's artists. Only changes how they are shown. */
+export type ArtistOrder = "songs" | "name";
+
+export function orderArtists(artists: readonly ArtistMatch[], order: ArtistOrder): readonly ArtistMatch[] {
+  return order === "songs" ? artists : artists.toSorted((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
 /** Every artist with songs that can be moved, the ones with most songs first. */
 export function artistsIn(lists: readonly TrackList[]): ArtistMatch[] {
   // Names are matched ignoring case, as they are when an artist is collected.

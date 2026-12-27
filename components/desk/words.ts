@@ -32,6 +32,9 @@ export const SORTS: readonly { key: SortKey; descending: boolean; label: string 
   { key: "duration", descending: true, label: "Longest first" },
   { key: "title", descending: false, label: "Title, A to Z" },
   { key: "artist", descending: false, label: "Artist, A to Z" },
+  { key: "album", descending: false, label: "Album, A to Z" },
+  { key: "released", descending: true, label: "Newest release first" },
+  { key: "released", descending: false, label: "Oldest release first" },
   { key: "added", descending: true, label: "Newest added first" },
   { key: "added", descending: false, label: "Oldest added first" },
 ];

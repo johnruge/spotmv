@@ -19,6 +19,7 @@ const SONGS: readonly Track[] = Array.from({ length: SONGS_EACH * DEMO_ARTISTS.l
     artists: [artist.name, ...guests],
     album: album.name,
     durationMs: seconds * 1000,
+    released: String(album.year),
     playable: true,
   };
 });

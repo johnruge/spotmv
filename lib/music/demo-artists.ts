@@ -5,7 +5,7 @@
  */
 export interface DemoArtist {
   readonly name: string;
-  readonly albums: readonly { readonly name: string; readonly songs: readonly DemoSong[] }[];
+  readonly albums: readonly { readonly name: string; readonly year: number; readonly songs: readonly DemoSong[] }[];
 }
 
 /** Title, length in seconds, and any guests. */
@@ -17,6 +17,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "channel ORANGE",
+        year: 2012,
         songs: [
           ["Thinkin Bout You", 200],
           ["Sierra Leone", 148],
@@ -31,6 +32,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "Blonde",
+        year: 2016,
         songs: [
           ["Nikes", 314],
           ["Ivy", 249],
@@ -50,6 +52,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "Ctrl",
+        year: 2017,
         songs: [
           ["Supermodel", 181],
           ["Love Galore", 275, "Travis Scott"],
@@ -64,6 +67,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "SOS",
+        year: 2022,
         songs: [
           ["Kill Bill", 154],
           ["Seek & Destroy", 204],
@@ -83,6 +87,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "In Rainbows",
+        year: 2007,
         songs: [
           ["15 Step", 238],
           ["Bodysnatchers", 242],
@@ -97,6 +102,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "OK Computer",
+        year: 1997,
         songs: [
           ["Airbag", 284],
           ["Paranoid Android", 383],
@@ -116,6 +122,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "Currents",
+        year: 2015,
         songs: [
           ["Let It Happen", 466],
           ["The Moment", 255],
@@ -130,6 +137,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "The Slow Rush",
+        year: 2020,
         songs: [
           ["One More Year", 322],
           ["Instant Destiny", 193],
@@ -149,6 +157,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "DAMN.",
+        year: 2017,
         songs: [
           ["DNA.", 186],
           ["YAH.", 160],
@@ -163,6 +172,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "GNX",
+        year: 2024,
         songs: [
           ["wacced out murals", 317],
           ["squabble up", 158],
@@ -182,6 +192,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "Discovery",
+        year: 2001,
         songs: [
           ["One More Time", 321],
           ["Aerodynamic", 208],
@@ -196,6 +207,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "Random Access Memories",
+        year: 2013,
         songs: [
           ["Give Life Back to Music", 275],
           ["The Game of Love", 322],
@@ -215,6 +227,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "When We All Fall Asleep, Where Do We Go?",
+        year: 2019,
         songs: [
           ["bad guy", 194],
           ["xanny", 244],
@@ -229,6 +242,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "Hit Me Hard and Soft",
+        year: 2024,
         songs: [
           ["SKINNY", 219],
           ["LUNCH", 179],
@@ -248,6 +262,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
     albums: [
       {
         name: "Lemonade",
+        year: 2016,
         songs: [
           ["Pray You Catch Me", 196],
           ["Hold Up", 221],
@@ -262,6 +277,7 @@ export const DEMO_ARTISTS: readonly DemoArtist[] = [
       },
       {
         name: "Renaissance",
+        year: 2022,
         songs: [
           ["COZY", 210],
           ["ALIEN SUPERSTAR", 215],

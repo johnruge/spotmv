@@ -2,7 +2,7 @@ import { canMove } from "./move";
 import { inBatches, type Plan, type TrackList, type Write } from "./plan";
 import { LIKED_SONGS, writeLimit, type PlaylistItem } from "./service";
 
-export type SortKey = "title" | "artist" | "duration" | "added";
+export type SortKey = "title" | "artist" | "album" | "duration" | "released" | "added";
 
 const NOTHING_TO_DO: Plan = { counts: [], writes: [] };
 
@@ -12,7 +12,10 @@ const { compare: compareText } = new Intl.Collator("en", { sensitivity: "base" }
 const COMPARE: Record<SortKey, (a: PlaylistItem, b: PlaylistItem) => number> = {
   title: (a, b) => compareText(a.track.name, b.track.name),
   artist: (a, b) => compareText(a.track.artists[0] ?? "", b.track.artists[0] ?? ""),
+  album: (a, b) => compareText(a.track.album, b.track.album),
   duration: (a, b) => a.track.durationMs - b.track.durationMs,
+  // Dates written this way are in order when their letters are.
+  released: (a, b) => compareText(a.track.released ?? "", b.track.released ?? ""),
   added: (a, b) => Date.parse(a.addedAt) - Date.parse(b.addedAt),
 };
 
