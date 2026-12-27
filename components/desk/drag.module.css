@@ -22,6 +22,27 @@
   will-change: transform;
 }
 
+/* Several songs hang in a column of slimmer cards, so each name can be read. */
+.layer[data-several] .card {
+  height: 2.25rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+}
+
+.layer[data-several] .card > svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.layer[data-several] .card small {
+  display: none;
+}
+
+.layer[data-several] .card > .text:only-child {
+  padding-left: 0.5rem;
+  color: var(--quiet);
+}
+
 .text {
   min-width: 0;
 }

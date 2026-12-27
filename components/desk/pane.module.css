@@ -6,8 +6,9 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--pane);
   box-shadow: 0 0 0 1px var(--line);
+  backdrop-filter: var(--frost);
   container: pane / inline-size;
   transition: box-shadow 0.15s ease, background 0.15s ease;
   animation: appear 0.3s var(--ease) backwards;
@@ -25,7 +26,7 @@
 }
 
 .pane[data-over="ready"] {
-  background: #f7fcf9;
+  background: rgb(243 251 246 / 0.88);
   box-shadow: 0 0 0 2px var(--green);
 }
 
@@ -337,4 +338,10 @@
 
 [data-density="compact"] .heading h2 {
   font-size: 1rem;
+}
+
+.fixed {
+  padding: 0.25rem 1rem 1rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
 }

@@ -8,9 +8,11 @@ import { artistsIn, matcher, matchesTrack } from "@/lib/music/search";
 import { LIKED_SONGS, type Playlist } from "@/lib/music/service";
 import type { Change } from "@/lib/music/staging";
 import { planRemoveDuplicates } from "@/lib/music/tidy";
+import { ArtistList } from "./artist-list";
 import { useBeginDrag, type Drag } from "./drag";
 import styles from "./pane.module.css";
 import { Popover } from "./popover";
+import type { Grouping } from "./toolbar";
 import { TrackList } from "./track-list";
 import { formatLength, songs, SORTS } from "./words";
 
@@ -18,6 +20,7 @@ const NONE: ReadonlySet<string> = new Set();
 
 export interface PaneProps {
   readonly slot: number;
+  readonly grouping: Grouping;
   readonly playlist: Playlist;
   /** What it will hold once the waiting changes are saved. Undefined if it can't be opened. */
   readonly list: List | undefined;
@@ -34,7 +37,7 @@ export interface PaneProps {
 
 /** One open playlist. */
 export function Pane(props: PaneProps) {
-  const { slot, playlist, list, saved, drag, selected, helpId, onSelect, onSend, onClose } = props;
+  const { slot, grouping, playlist, list, saved, drag, selected, helpId, onSelect, onSend, onClose } = props;
   const { id, name } = playlist;
   const beginDrag = useBeginDrag();
   const [filter, setFilter] = useState("");
@@ -48,9 +51,23 @@ export function Pane(props: PaneProps) {
     [all, matches],
   );
   const artists = useMemo(
-    () => (matches && list ? artistsIn([list]).filter((a) => matches(a.name)).slice(0, 3) : []),
-    [matches, list],
+    () => (grouping === "songs" && matches && list ? artistsIn([list]).filter((a) => matches(a.name)).slice(0, 3) : []),
+    [grouping, matches, list],
   );
+  const groups = useMemo(() => {
+    if (grouping === "songs" || !list) return [];
+    const everyone = artistsIn([list]);
+    if (!matches) return everyone;
+    // Everything by an artist who matches, and otherwise only the songs that do.
+    return everyone
+      .map((artist) =>
+        matches(artist.name)
+          ? artist
+          : { ...artist, tracks: artist.tracks.filter(({ name, album }) => matches(name) || matches(album)) },
+      )
+      .filter(({ tracks }) => tracks.length > 0);
+  }, [grouping, list, matches]);
+  const fixed = grouping === "songs" ? 0 : all.filter(({ track }) => !canMove(track)).length;
   const arriving = useMemo(() => {
     const before = new Set(saved?.items.map(({ track }) => track.uri));
     return new Set(all.map(({ track }) => track.uri).filter((uri) => !before.has(uri)));
@@ -165,7 +182,7 @@ export function Pane(props: PaneProps) {
         </ul>
       )}
 
-      {shown.length > 0 && (
+      {grouping === "songs" && shown.length > 0 && (
         <div className={styles.columns} aria-hidden="true">
           <span>Title</span>
           <span>Album</span>
@@ -186,6 +203,16 @@ export function Pane(props: PaneProps) {
           <Empty icon="search" title="No matches">
             Nothing in {name} matches “{filter}”.
           </Empty>
+        ) : grouping === "artists" ? (
+          <>
+            <ArtistList listId={id} name={name} artists={groups} arriving={arriving} onSend={onSend} />
+            {fixed > 0 && (
+              <p className={styles.fixed}>
+                {fixed === 1 ? "1 item that can’t be moved is" : `${fixed} items that can’t be moved are`} only shown
+                with the songs.
+              </p>
+            )}
+          </>
         ) : (
           <TrackList
             listId={id}

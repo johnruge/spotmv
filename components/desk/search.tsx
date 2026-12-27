@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type Ref } from "react";
-import { albumsOf, Cover } from "@/components/ui/cover";
+import { albumsOf, Cover, CoverStack } from "@/components/ui/cover";
 import { SearchField } from "@/components/ui/search-field";
 import { artistsIn, searchLibrary, type ArtistMatch } from "@/lib/music/search";
 import type { Track } from "@/lib/music/service";
@@ -135,11 +135,7 @@ export function Search({
                     }
                     onClick={() => onSendArtist(artist)}
                   >
-                    <span className={styles.stack} aria-hidden="true">
-                      {albumsOf(artist.tracks.map((track) => ({ track }))).slice(0, 3).map((album) => (
-                        <Cover key={album} album={album} />
-                      ))}
-                    </span>
+                    <CoverStack albums={albumsOf(artist.tracks.map((track) => ({ track })))} />
                     <span className={rows.text}>
                       <b>{artist.name}</b>
                       <small>

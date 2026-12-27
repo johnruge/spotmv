@@ -67,7 +67,7 @@ export const useBeginDrag = () => useContext(BeginContext);
 export const LANDING_MS = 400;
 export const LANDING_STAGGER_MS = 45;
 
-const MAX_CARDS = 9;
+const MAX_CARDS = 11;
 const MOUSE_SLOP = 5;
 const TOUCH_SLOP = 10;
 /** A press that travels less than this is a shaky click, not a drag. */
@@ -86,7 +86,8 @@ interface Card {
   readonly key: string;
   readonly title: string;
   readonly detail: string;
-  readonly album: string;
+  /** Null for the card that counts the rest. */
+  readonly album: string | null;
   readonly origin: Point;
 }
 
@@ -117,7 +118,7 @@ export function DragProvider({ check, drop, refuse, children }: DragHandlers & {
     let frame = 0;
     const draw = (now: number) => {
       const { x, y } = pointer.current;
-      school.step({ x: Math.min(x, window.innerWidth - CARD_ROOM), y }, now - last);
+      school.step({ x: Math.min(x, window.innerWidth - CARD_ROOM), y }, now - last, window.innerHeight);
       last = now;
       cards.forEach((card, i) => {
         const fish = school.fish[i]!;
@@ -290,7 +291,7 @@ export function DragProvider({ check, drop, refuse, children }: DragHandlers & {
         {children}
         {flight &&
           createPortal(
-            <div ref={layer} key={flight.key} className={styles.layer} aria-hidden="true">
+            <div ref={layer} key={flight.key} className={styles.layer} data-several={flight.cards.length > 1 || undefined} aria-hidden="true">
               {flight.cards.map((card, i) => (
                 <DragCard key={card.key} card={card} depth={i} />
               ))}
@@ -312,7 +313,7 @@ function DragCard({ card, depth }: { card: Card; depth: number }) {
       data-origin-y={card.origin.y}
       style={{ zIndex: MAX_CARDS - depth }}
     >
-      <Cover album={card.album} />
+      {card.album !== null && <Cover album={card.album} />}
       <span className={styles.text}>
         <b>{card.title}</b>
         <small>{card.detail}</small>
@@ -381,7 +382,11 @@ function landingSpot({ target }: { target: Target }, uri: string) {
   }
   // The same list can be in the sidebar and on the desk. Aim for the one under the pointer.
   const element = document.querySelector<HTMLElement>("[data-landing]");
-  const row = element?.querySelector<HTMLElement>(`[data-uri="${CSS.escape(uri)}"]`);
+  const name = CSS.escape(uri);
+  // On its own, or as one of an artist's.
+  const row =
+    element?.querySelector<HTMLElement>(`[data-uri="${name}"]`) ??
+    element?.querySelector<HTMLElement>(`[data-uris~="${name}"]`);
   if (row && isVisible(row)) {
     const { left, top } = row.getBoundingClientRect();
     return { x: left, y: top, shrink: false };
@@ -403,14 +408,15 @@ function findOrigins(payload: Payload, source: HTMLElement): { cards: Card[]; li
 
   const wanted = new Set(payload.tracks.map(({ uri }) => uri));
   const scope: ParentNode =
-    (payload.kind === "tracks" && source.closest("[data-list-rows]")) || document;
+    (payload.kind === "tracks" && source.closest("[data-drop-list]")) || document;
   const lifted = [...scope.querySelectorAll<HTMLElement>("[data-uri]")].filter((row) =>
     wanted.has(row.dataset.uri!),
   );
+  if (source.dataset.uris) lifted.push(source);
   const places = new Map<string, Point>();
   for (const row of lifted) {
-    const uri = row.dataset.uri!;
-    if (places.has(uri) || !isVisible(row)) continue;
+    const { uri } = row.dataset;
+    if (!uri || places.has(uri) || !isVisible(row)) continue;
     const { left, top } = row.getBoundingClientRect();
     places.set(uri, { x: left, y: top });
   }
@@ -419,9 +425,11 @@ function findOrigins(payload: Payload, source: HTMLElement): { cards: Card[]; li
   const held = source.dataset.uri;
   const rank = ({ uri }: Track) => (uri === held ? 0 : places.has(uri) ? 1 : 2);
   const few = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : MAX_CARDS;
-  const cards = payload.tracks
+  // If they don't all fit, the last card says how many more there are.
+  const shown = payload.tracks.length > few && few > 1 ? few - 1 : few;
+  const cards: Card[] = payload.tracks
     .toSorted((a, b) => rank(a) - rank(b))
-    .slice(0, few)
+    .slice(0, shown)
     .map((track) => ({
       key: track.uri,
       title: track.name,
@@ -429,6 +437,10 @@ function findOrigins(payload: Payload, source: HTMLElement): { cards: Card[]; li
       album: track.album,
       origin: places.get(track.uri) ?? { x: start.left, y: start.top },
     }));
+  if (shown < few && payload.tracks.length > shown) {
+    const origin = { x: start.left, y: start.top };
+    cards.push({ key: "more", title: `and ${payload.tracks.length - shown} more`, detail: "", album: null, origin });
+  }
   return { cards, lifted };
 }
 

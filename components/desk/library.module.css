@@ -1,12 +1,22 @@
 .library {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
+}
+
+/* Frosted on its own layer. On the library itself, it would clip the names shown beside it. */
+.library::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pane);
+  backdrop-filter: var(--frost);
 }
 
 .header {
