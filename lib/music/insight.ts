@@ -1,8 +1,10 @@
 import type { TrackList } from "./plan";
-import { artistsIn } from "./search";
-import type { Track } from "./service";
+import { UNAVAILABLE_URI, type Track } from "./service";
 
-/** What two playlists share, and what only one of them has. Repeats are counted once. */
+/**
+ * What two playlists share, and what only one of them has. Repeats are counted once,
+ * and entries Spotify no longer has a song for are left out.
+ */
 export interface Comparison {
   readonly both: readonly Track[];
   readonly onlyA: readonly Track[];
@@ -20,7 +22,9 @@ export function compareLists(a: TrackList, b: TrackList): Comparison {
 }
 
 export interface Stats {
-  readonly averageMs: number;
+  /** Different songs. Podcasts aren't counted. */
+  readonly songs: number;
+  readonly lengthMs: number;
   /** The ones with most songs, first. Ties keep the playlist's order. */
   readonly artists: readonly { readonly name: string; readonly songs: number }[];
   /** Oldest first. Songs without a release date aren't counted. */
@@ -41,15 +45,22 @@ export function statsOf(list: TrackList, artistCount = 5): Stats | null {
     counts.set(decade, (counts.get(decade) ?? 0) + 1);
   }
 
+  // Names are matched ignoring case, as they are everywhere else.
+  const artists = new Map<string, { name: string; songs: number }>();
+  for (const name of songs.flatMap((song) => song.artists)) {
+    const key = name.toLowerCase();
+    const artist = artists.get(key);
+    artists.set(key, { name: artist?.name ?? name, songs: (artist?.songs ?? 0) + 1 });
+  }
+
   return {
-    averageMs: songs.reduce((sum, { durationMs }) => sum + durationMs, 0) / songs.length,
-    artists: artistsIn([list])
-      .slice(0, artistCount)
-      .map(({ name, tracks }) => ({ name, songs: tracks.length })),
+    songs: songs.length,
+    lengthMs: songs.reduce((sum, { durationMs }) => sum + durationMs, 0),
+    artists: [...artists.values()].toSorted((a, b) => b.songs - a.songs).slice(0, artistCount),
     decades: [...counts].map(([decade, songs]) => ({ decade, songs })).toSorted((a, b) => a.decade - b.decade),
   };
 }
 
 function distinct({ items }: TrackList): Map<string, Track> {
-  return new Map(items.map(({ track }) => [track.uri, track]));
+  return new Map(items.filter(({ track }) => track.uri !== UNAVAILABLE_URI).map(({ track }) => [track.uri, track]));
 }

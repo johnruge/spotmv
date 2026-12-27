@@ -64,7 +64,8 @@ function Result({ a, b, lists, onCopy }: { a: Playlist; b: Playlist; lists: List
         aria-label={`Copy ${songs(uris.length)} to ${to.name}`}
         onClick={() => onCopy({ kind: "copy", from: from.id, to: to.id, uris })}
       >
-        Copy to {to.name}
+        {/* The number is given when some of those listed can't be copied. */}
+        Copy {uris.length < tracks.length && `${songs(uris.length)} `}to {to.name}
       </button>
     );
   };
@@ -77,7 +78,10 @@ function Result({ a, b, lists, onCopy }: { a: Playlist; b: Playlist; lists: List
       <Songs title={`Only in ${b.name}`} tracks={onlyB}>
         {copy(b, a, onlyB)}
       </Songs>
-      <p className={styles.note}>The same song from another album or single counts as a different one.</p>
+      <p className={styles.note}>
+        The same song from another album or single counts as a different one. Podcasts, local files and
+        songs Spotify can’t play aren’t copied.
+      </p>
     </div>
   );
 }

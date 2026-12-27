@@ -385,6 +385,9 @@ function PaneMenu({
       <button type="button" disabled={movable.length === 0} onClick={() => onSend(movable, true)}>
         Copy every song to…
       </button>
+      {list.items.some(({ track }) => !canMove(track)) && (
+        <p>Podcasts, local files and songs Spotify can’t play stay where they are.</p>
+      )}
       {!liked && (
         <button type="button" disabled={extra === 0} onClick={() => onChange({ kind: "dedupe", listId: id })}>
           {extra === 0 ? "No duplicates" : `Remove ${extra === 1 ? "1 duplicate" : `${extra} duplicates`}`}

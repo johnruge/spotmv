@@ -10,7 +10,6 @@ import { formatLength, formatTime, songs } from "./words";
 /** What a playlist is made of: how long, who by, and from when. */
 export function Stats({ name, list, onClose }: { name: string; list: TrackList; onClose(): void }) {
   const stats = useMemo(() => statsOf(list), [list]);
-  const length = list.items.reduce((sum, { track }) => sum + track.durationMs, 0);
   return (
     <Sheet label={`Stats for ${name}`} onClose={onClose}>
       <header className={review.header}>
@@ -21,8 +20,10 @@ export function Stats({ name, list, onClose }: { name: string; list: TrackList; 
       </header>
       <div className={review.content}>
         <p className={styles.note}>
-          {songs(list.items.length)}, {formatLength(length)}
-          {stats && `. The average song is ${formatTime(stats.averageMs)}`}.
+          {stats
+            ? `${songs(stats.songs)}, ${formatLength(stats.lengthMs)}. The average song is ${formatTime(stats.lengthMs / stats.songs)}.`
+            : "There are no songs in here to count."}
+          {stats && stats.songs < list.items.length && " Repeats and podcasts aren’t counted."}
         </p>
         {stats && stats.artists.length > 0 && (
           <Bars title="Top artists" rows={stats.artists.map((artist) => [artist.name, artist.songs])} />

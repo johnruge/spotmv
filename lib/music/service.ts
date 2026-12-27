@@ -25,6 +25,9 @@ export interface MusicService {
 /** Stands in for a playlist id wherever Liked Songs is meant. */
 export const LIKED_SONGS = "liked";
 
+/** Stands in for every entry whose song Spotify no longer has, so nothing is known about it. */
+export const UNAVAILABLE_URI = "spotify:local:unavailable";
+
 /** The most tracks one write may carry. */
 export function writeLimit(id: string): number {
   return id === LIKED_SONGS ? 40 : 100;
