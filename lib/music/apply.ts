@@ -1,7 +1,7 @@
 import { sendWrite, type TrackList, type Write } from "./plan";
 import { planRestore } from "./restore";
 import { LIKED_SONGS, MusicError, readAll, type MusicService, type Playlist } from "./service";
-import { changedLists, sameTracks, type Projection } from "./staging";
+import { listsIn, sameTracks, type Projection } from "./staging";
 
 /** A list as it was read, with what's needed to notice that it changed since. */
 export interface ReadList extends TrackList {
@@ -10,7 +10,7 @@ export interface ReadList extends TrackList {
 
 /** Saved before anything is written, and enough to put everything back. */
 export interface Backup {
-  readonly before: readonly TrackList[];
+  readonly before: readonly ReadList[];
   /** The same lists once the changes were made. Null if they couldn't be read again. */
   readonly after: readonly ReadList[] | null;
 }
@@ -30,21 +30,23 @@ export async function readList(service: MusicService, id: string): Promise<ReadL
   return { id, snapshotId, items: await readAll((offset) => service.listItems(id, offset)) };
 }
 
-/** Sends every write of a projection, after checking that nothing changed under it. */
+/**
+ * Sends every write of a projection, after checking that nothing changed under
+ * it. That includes lists it only looked at: a song isn't added again where it
+ * already was, so if it has left there since, removing it here would lose it.
+ */
 export async function applyProjection(
   service: MusicService,
   base: ReadonlyMap<string, ReadList>,
-  projection: Projection,
+  { steps }: Projection,
   onProgress: OnProgress,
 ): Promise<Outcome> {
-  const writes = projection.steps.flatMap(({ plan }) => plan.writes);
-  // Lists that end up as they were still get written to on the way.
-  const listIds = new Set([
-    ...changedLists(base, projection.lists).map(({ listId }) => listId),
-    ...writes.map(({ listId }) => listId),
-  ]);
-  const before = [...listIds].map((id) => base.get(id)!);
-  return write(service, before, before, writes, onProgress);
+  const active = steps.filter(({ plan }) => plan.writes.length > 0);
+  const writes = active.flatMap(({ plan }) => plan.writes);
+  const written = new Set(writes.map(({ listId }) => listId));
+  const used = new Set([...written, ...active.flatMap(({ change }) => listsIn(change))]);
+  const read = (ids: Set<string>) => [...ids].map((id) => base.get(id)!);
+  return write(service, read(used), read(written), writes, onProgress);
 }
 
 /** Puts back what a backup holds, unless the lists changed after it was made. */
@@ -67,10 +69,25 @@ export async function undo(
   return outcome.status === "stopped" ? { ...outcome, backup: outcome.backup ?? backup } : outcome;
 }
 
+/**
+ * After an undo, lets an older backup expect the lists as they are now. A list
+ * that was edited elsewhere between the two saves keeps its old entry, so that
+ * undoing the older save is refused instead of wiping out that edit.
+ */
+export function rebase(older: Backup, undone: Backup, now: readonly ReadList[]): Backup {
+  const after = older.after?.map((left) => {
+    const start = undone.before.find(({ id }) => id === left.id);
+    const untouched =
+      start && start.snapshotId === left.snapshotId && sameTracks(start.items, left.items);
+    return (untouched && now.find(({ id }) => id === left.id)) || left;
+  });
+  return { ...older, after: after ?? null };
+}
+
 async function write(
   service: MusicService,
   expected: readonly ReadList[],
-  before: readonly TrackList[],
+  before: readonly ReadList[],
   writes: readonly Write[],
   onProgress: OnProgress,
 ): Promise<Outcome> {
@@ -100,7 +117,7 @@ async function write(
   // Read again instead of assuming, because a write that failed may have arrived.
   let after: readonly ReadList[] | null = null;
   try {
-    after = await readAgain(service, expected);
+    after = await readAgain(service, before);
   } catch (error) {
     failure ??= asMusicError(error);
   }

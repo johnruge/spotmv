@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
-import { applyProjection, readLibrary, readList, undo, type Backup, type ReadList } from "./apply";
+import { applyProjection, readLibrary, readList, rebase, undo, type Backup, type ReadList } from "./apply";
 import { DEMO_LIBRARY } from "./demo-library";
 import { FakeMusicService } from "./fake";
 import { planRestore } from "./restore";
@@ -193,4 +193,87 @@ test("restoring works around local files and keeps the dates of songs that staye
     { kind: "add", listId: ODDS, uris: [uris[0]], position: 0 },
     { kind: "add", listId: ODDS, uris: [uris[4]], position: 4 },
   ]);
+});
+
+test("a song isn't taken out of its playlist if the one that had it already has lost it", async () => {
+  const uris = [inList(RAINY_DAY)[0]!];
+  const projection = project(base, staged({ kind: "move", from: RAINY_DAY, to: LONG, uris }));
+  expect(projection.steps[0]!.alreadyThere).toBe(1);
+  await service.removeTracks(LONG, uris);
+
+  const outcome = await applyProjection(service, base, projection, ignore);
+  expect(outcome).toEqual({ status: "outdated", listIds: [LONG] });
+  expect((await contents())[RAINY_DAY]).toContain(uris[0]);
+});
+
+test("undoing twice is refused if a playlist was edited between the two saves", async () => {
+  async function save(uri: string) {
+    const { lists } = await readLibrary(service);
+    const change = staged({ kind: "copy", from: LONG, to: EMPTY, uris: [uri] });
+    const outcome = await applyProjection(service, lists, project(lists, change), ignore);
+    return (outcome as { backup: Backup }).backup;
+  }
+  async function undoBoth(first: Backup, second: Backup) {
+    const undone = (await undo(service, second, ignore)) as { backup: Backup };
+    return undo(service, rebase(first, second, undone.backup.after!), ignore);
+  }
+  const [a, b, c] = inList(LONG) as [string, string, string];
+
+  expect(await undoBoth(await save(a), await save(b))).toMatchObject({ status: "done" });
+  expect((await contents())[EMPTY]).toEqual([]);
+
+  const first = await save(a);
+  await service.addTracks(EMPTY, [c]);
+  expect(await undoBoth(first, await save(b))).toMatchObject({ status: "outdated" });
+  expect((await contents())[EMPTY]).toEqual([a, c]);
+});
+
+test("an undo that stops halfway keeps a moved song somewhere, even if its playlist was sorted", async () => {
+  // The destination comes first in the library, and the source has to be rebuilt.
+  const uris = inList(RAINY_DAY).filter((uri) => !inList(ROAD_TRIP).includes(uri)).slice(0, 1);
+  const outcome = await applyProjection(
+    service,
+    base,
+    project(
+      base,
+      staged(
+        { kind: "move", from: RAINY_DAY, to: ROAD_TRIP, uris },
+        { kind: "sort", listId: RAINY_DAY, key: "duration", descending: true },
+      ),
+    ),
+    ignore,
+  );
+  service.failAfterWrites(1);
+  await undo(service, (outcome as { backup: Backup }).backup, ignore);
+
+  const now = await contents();
+  expect([...now[RAINY_DAY]!, ...now[ROAD_TRIP]!]).toContain(uris[0]);
+});
+
+test("undo puts songs back in order around a local file", async () => {
+  const uris = [inList(ODDS)[0]!];
+  const changes = staged(
+    { kind: "move", from: ODDS, to: EMPTY, uris },
+    { kind: "move", from: EMPTY, to: ODDS, uris },
+  );
+  const outcome = await applyProjection(service, base, project(base, changes), ignore);
+  expect((await contents())[ODDS]).not.toEqual(inList(ODDS));
+
+  await undo(service, (outcome as { backup: Backup }).backup, ignore);
+  expect(await contents()).toEqual(urisOf(base.values()));
+});
+
+test("a change that no longer fits is left out instead of breaking the rest", () => {
+  const uris = inList(RAINY_DAY).slice(0, 2);
+  const lists = new Map(base);
+  lists.delete(EMPTY);
+  const { steps } = project(
+    lists,
+    staged(
+      { kind: "sort", listId: ODDS, key: "title", descending: false },
+      { kind: "move", from: RAINY_DAY, to: EMPTY, uris },
+      { kind: "move", from: RAINY_DAY, to: ROAD_TRIP, uris },
+    ),
+  );
+  expect(steps.map(({ songs }) => songs)).toEqual([0, 0, 2]);
 });

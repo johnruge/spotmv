@@ -1,10 +1,18 @@
 import { inBatches, type TrackList, type Write } from "./plan";
 import { LIKED_SONGS, writeLimit } from "./service";
 
+/** Writes in the order they have to run: everything that adds comes before what removes. */
+interface Restore {
+  readonly adds: readonly Write[];
+  /** Writes a list again from the top, when filling gaps isn't enough. */
+  readonly rebuild: readonly Write[];
+  readonly removes: readonly Write[];
+}
+
 /**
- * The writes that put lists back to how a backup has them. Songs are added back
- * everywhere before any are removed, so stopping halfway leaves a song in two
- * places, not in none.
+ * The writes that put lists back to how a backup has them. Songs return to every
+ * list before any leave the lists they don't belong in, so stopping halfway
+ * leaves a moved song in two places, not in none.
  *
  * Liked Songs can't be put in order, so songs added back to it go to the top.
  */
@@ -18,41 +26,50 @@ export function planRestore(
     if (!list) throw new Error(`No list with id ${saved.id}`);
     return restoreOne(list, saved);
   });
-  return [...parts.flatMap(({ adds }) => adds), ...parts.flatMap(({ rest }) => rest)];
+  return [
+    ...parts.flatMap(({ adds }) => adds),
+    ...parts.flatMap(({ rebuild }) => rebuild),
+    ...parts.flatMap(({ removes }) => removes),
+  ];
 }
 
-function restoreOne(current: TrackList, saved: TrackList): { adds: Write[]; rest: Write[] } {
+function restoreOne(current: TrackList, saved: TrackList): Restore {
   const { id } = saved;
   const wanted = saved.items.map(({ track }) => track.uri);
   const present = current.items.map(({ track }) => track.uri);
   const isWanted = new Set(wanted);
-  const extra = [...new Set(present.filter((uri) => !isWanted.has(uri)))];
+  const removes = inBatches("remove", id, [...new Set(present)].filter((uri) => !isWanted.has(uri)));
 
   if (id === LIKED_SONGS) {
     const isPresent = new Set(present);
     const missing = wanted.filter((uri) => !isPresent.has(uri));
     // The last batch sent ends up on top, so the first one goes last.
-    return {
-      adds: inBatches("add", id, missing).toReversed(),
-      rest: inBatches("remove", id, extra),
-    };
+    return { adds: inBatches("add", id, missing).toReversed(), rebuild: [], removes };
   }
 
   const adds = fillGaps(id, present, wanted, isWanted);
-  if (adds) return { adds, rest: inBatches("remove", id, extra) };
+  if (adds) return { adds, rebuild: [], removes };
 
   // What is left is in a different order, so write the whole list again.
-  if ([...present, ...wanted].some((uri) => uri.startsWith("spotify:local:"))) {
-    throw new Error("A playlist with local files can't be put back in order");
-  }
-  const first = writeLimit(id);
-  return {
-    adds: [],
-    rest: [
+  if (!present.some(isLocal)) {
+    const first = writeLimit(id);
+    const rebuild: Write[] = [
       { kind: "replace", listId: id, uris: wanted.slice(0, first) },
       ...inBatches("add", id, wanted.slice(first)),
-    ],
-  };
+    ];
+    return { adds: [], rebuild, removes: [] };
+  }
+
+  // Local files can't be added back, so they stay and the rest goes around them.
+  const moving = new Set(present.filter((uri) => isWanted.has(uri) && !isLocal(uri)));
+  const staying = present.filter((uri) => !moving.has(uri));
+  const around = fillGaps(id, staying, wanted, isWanted);
+  if (!around) throw new Error("The local files in this playlist were moved");
+  return { adds: [], rebuild: [...inBatches("remove", id, [...moving]), ...around], removes };
+}
+
+function isLocal(uri: string): boolean {
+  return uri.startsWith("spotify:local:");
 }
 
 /**

@@ -1,7 +1,7 @@
 import { planCollectArtist, planCopy, planMove } from "./move";
 import type { Plan, TrackList, Write } from "./plan";
 import { LIKED_SONGS, type PlaylistItem, type Track } from "./service";
-import { planRemoveDuplicates, planSort, type SortKey } from "./tidy";
+import { canSort, planRemoveDuplicates, planSort, type SortKey } from "./tidy";
 
 /** Every list the app has read, by id. */
 export type Lists = ReadonlyMap<string, TrackList>;
@@ -54,7 +54,8 @@ export interface Projection {
 /**
  * Works out what a series of changes will do without making any of them. Each
  * change is planned against the result of the ones before it, so taking one out
- * of the middle and projecting again gives the right answer for the rest.
+ * of the middle and projecting again gives the right answer for the rest. A
+ * change that no longer fits, because a list changed or is gone, writes nothing.
  */
 export function project(base: Lists, changes: readonly StagedChange[]): Projection {
   const lists = new Map(base);
@@ -64,7 +65,7 @@ export function project(base: Lists, changes: readonly StagedChange[]): Projecti
   }
 
   const steps = changes.map((change) => {
-    const step = planChange(change, lists);
+    const step = canPlan(change, lists) ? planChange(change, lists) : nothing(change);
     for (const write of step.plan.writes) {
       const list = find(lists, write.listId);
       lists.set(list.id, { id: list.id, items: preview(list, write, tracks, change.at) });
@@ -72,6 +73,20 @@ export function project(base: Lists, changes: readonly StagedChange[]): Projecti
     return step;
   });
   return { lists, steps };
+}
+
+/** The lists a change names, whether or not it writes to them. */
+export function listsIn(change: Change): string[] {
+  switch (change.kind) {
+    case "move":
+    case "copy":
+      return [change.from, change.to];
+    case "collect":
+      return [change.to];
+    case "sort":
+    case "dedupe":
+      return [change.listId];
+  }
 }
 
 /** The lists that a projection changes, with how many items they hold before and after. */
@@ -86,6 +101,15 @@ export function changedLists(base: Lists, projected: Lists): Plan["counts"] {
 
 export function sameTracks(a: readonly PlaylistItem[], b: readonly PlaylistItem[]): boolean {
   return a.length === b.length && a.every((item, i) => item.track.uri === b[i]!.track.uri);
+}
+
+function canPlan(change: Change, lists: Lists): boolean {
+  if (!listsIn(change).every((id) => lists.has(id))) return false;
+  return change.kind !== "sort" || canSort(find(lists, change.listId));
+}
+
+function nothing(change: StagedChange): Step {
+  return { change, plan: { counts: [], writes: [] }, songs: 0, alreadyThere: 0 };
 }
 
 function planChange(change: StagedChange, lists: Lists): Step {
