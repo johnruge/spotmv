@@ -1,7 +1,8 @@
 import { beforeEach, expect, test } from "vitest";
 import { DEMO_LIBRARY } from "./demo-library";
 import { FakeMusicService } from "./fake";
-import { byArtist, planCollectArtist, planCopy, planMove, type MovePlan, type TrackList } from "./move";
+import { byArtist, planCollectArtist, planCopy, planMove, type MovePlan } from "./move";
+import { sendWrite, type TrackList } from "./plan";
 import { LIKED_SONGS, readAll, type Track } from "./service";
 
 const everything = () => true;
@@ -22,10 +23,7 @@ function uris(list: TrackList): string[] {
 }
 
 async function apply(plan: MovePlan): Promise<void> {
-  for (const { kind, listId, uris } of plan.writes) {
-    if (kind === "add") await service.addTracks(listId, uris);
-    else await service.removeTracks(listId, uris);
-  }
+  for (const write of plan.writes) await sendWrite(service, write);
 }
 
 async function expectCountsToBeTrue(plan: MovePlan): Promise<void> {

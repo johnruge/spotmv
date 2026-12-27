@@ -1,30 +1,9 @@
-import { writeLimit, type PlaylistItem, type Track } from "./service";
+import { inBatches, type Plan, type TrackList } from "./plan";
+import type { Track } from "./service";
 
-/** A playlist, or Liked Songs, with everything in it. */
-export interface TrackList {
-  readonly id: string;
-  readonly items: readonly PlaylistItem[];
-}
-
-/** One request to the music service, never larger than it accepts. */
-export interface Write {
-  readonly kind: "add" | "remove";
-  readonly listId: string;
-  readonly uris: readonly string[];
-}
-
-/** What a move or copy will do. Working it out changes nothing. */
-export interface MovePlan {
-  /** How many items each list that changes holds now, and will hold after. */
-  readonly counts: readonly {
-    readonly listId: string;
-    readonly before: number;
-    readonly after: number;
-  }[];
+export interface MovePlan extends Plan {
   /** Tracks that won't be added because the destination has them already. */
   readonly alreadyThere: number;
-  /** Run these in order, and stop if one fails. */
-  readonly writes: readonly Write[];
 }
 
 type Matches = (track: Track) => boolean;
@@ -107,13 +86,4 @@ function refuseSameList(source: TrackList, destination: TrackList): void {
   if (source.id === destination.id) {
     throw new Error("The source and destination are the same");
   }
-}
-
-function inBatches(kind: Write["kind"], listId: string, uris: readonly string[]): Write[] {
-  const size = writeLimit(listId);
-  const writes: Write[] = [];
-  for (let start = 0; start < uris.length; start += size) {
-    writes.push({ kind, listId, uris: uris.slice(start, start + size) });
-  }
-  return writes;
 }
