@@ -17,9 +17,9 @@ test.afterEach(() => {
 });
 
 test("dragging an artist gathers their songs, and nothing is saved until it's applied", async ({ page }) => {
-  await page.getByLabel("Search every playlist").fill("odalys");
-  const artist = page.getByRole("button", { name: /^Odalys Wren \d+ songs/ });
-  await expect(artist).toContainText("20 songs in 7 playlists");
+  await page.getByLabel("Search every playlist").fill("sza");
+  const artist = page.getByRole("button", { name: /^SZA \d+ songs/ });
+  await expect(artist).toContainText("20 songs in 8 playlists");
   await drag(page, artist, pane(page, "New playlist"));
 
   await expect(songsIn(page, "New playlist")).toHaveCount(20);
@@ -37,7 +37,7 @@ test("dragging an artist gathers their songs, and nothing is saved until it's ap
   await expect(page.getByRole("status")).toContainText("Undone", { timeout: 15_000 });
   await expect(pane(page, "New playlist")).toContainText("0 songs");
   await expect(pane(page, "Slow Sunday")).toContainText("22 songs");
-  await expect(songsIn(page, "Slow Sunday").first()).toContainText("Quiet Satellite");
+  await expect(songsIn(page, "Slow Sunday").first()).toContainText("Love Galore");
 });
 
 test("a save that stops halfway loses nothing and can be put back", async ({ page }) => {
@@ -54,7 +54,7 @@ test("a save that stops halfway loses nothing and can be put back", async ({ pag
 
   await page.getByRole("button", { name: "Discard" }).click();
   await expect(pane(page, "Slow Sunday")).toContainText("22 songs");
-  await expect(songsIn(page, "Road trip").first()).toContainText("Borrowed Harbor");
+  await expect(songsIn(page, "Road trip").first()).toContainText("Thinkin Bout You");
 });
 
 test("songs can be moved with only the keyboard", async ({ page }) => {
@@ -65,17 +65,17 @@ test("songs can be moved with only the keyboard", async ({ page }) => {
   await page.keyboard.type("new");
   await page.keyboard.press("Enter");
 
-  await expect(songsIn(page, "New playlist")).toContainText(["Borrowed Telephone", "Borrowed Orchard"]);
+  await expect(songsIn(page, "New playlist")).toContainText(["Supermodel", "15 Step"]);
   await page.keyboard.press("ControlOrMeta+z");
   await expect(pane(page, "New playlist")).toContainText("0 songs");
 });
 
 test("an artist can be gathered with only the keyboard", async ({ page }) => {
   await page.keyboard.press("/");
-  await page.keyboard.type("odalys");
+  await page.keyboard.type("sza");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: /^Move 20 songs by Odalys Wren/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /^Move 20 songs by SZA/ })).toBeVisible();
   await page.keyboard.type("new");
   await page.keyboard.press("Enter");
 
@@ -88,12 +88,12 @@ test("an artist can be gathered with only the keyboard", async ({ page }) => {
 test("a playlist can be shown as artists, and dragging one takes all their songs", async ({ page }) => {
   await page.getByRole("button", { name: "Artists", exact: true }).click();
   const artists = page.getByRole("list", { name: "Artists in Slow Sunday" });
-  await drag(page, artists.getByRole("button", { name: /^Odalys Wren 11 songs/ }), pane(page, "New playlist"));
+  await drag(page, artists.getByRole("button", { name: /^SZA 11 songs/ }), pane(page, "New playlist"));
 
   await expect(pane(page, "Slow Sunday")).toContainText("11 songs");
-  const moved = page.getByRole("list", { name: "Artists in New playlist" }).getByRole("button", { name: /^Odalys Wren/ });
+  const moved = page.getByRole("list", { name: "Artists in New playlist" }).getByRole("button", { name: /^SZA/ });
   await moved.click();
-  await expect(page.getByRole("list", { name: "Songs by Odalys Wren" }).getByRole("listitem")).toHaveCount(11);
+  await expect(page.getByRole("list", { name: "Songs by SZA" }).getByRole("listitem")).toHaveCount(11);
 });
 
 test("someone else's playlist refuses songs", async ({ page }) => {

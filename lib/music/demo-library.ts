@@ -1,68 +1,41 @@
+import { DEMO_ARTISTS } from "./demo-artists";
 import type { FakeLibrary } from "./fake";
 import type { PlaylistItem, Track } from "./service";
 
-// Every artist, song, album and playlist here is invented.
+// The playlists are invented. The music in them is real: see demo-artists.ts.
 
-const ARTISTS = [
-  "Paper Lanterns Club",
-  "Odalys Wren",
-  "The Tin Orchard",
-  "Marlow & the Tides",
-  "Kestrel Avenue",
-  "DJ Marzipan",
-  "Juniper Static",
-  "Velvet Almanac",
-] as const;
+const SONGS_EACH = 18;
 
-/** Three albums for each artist, in the same order as ARTISTS. */
-const ALBUMS = [
-  ["Small Hours Lending Library", "Paper Weather", "Lights for the Walk Home"],
-  ["Tidewater", "The Long Exhale", "Rooms I Kept"],
-  ["Windfall", "Tin Season", "Ladders"],
-  ["Low Water Mark", "Postcards from the Pier", "Undertow Etiquette"],
-  ["Corner Shop Sunrise", "Avenue B-Sides", "Everyone's Awake"],
-  ["Almond Disco", "Sugar Rush Hour", "Second Dessert"],
-  ["Static Bloom", "Evergreen Noise", "Soft Interference"],
-  ["Pages in Velvet", "Moon Tables", "A Calendar of Small Storms"],
-] as const;
+/** 144 songs, taking one from each artist in turn, and from each of their albums in turn. */
+const SONGS: readonly Track[] = Array.from({ length: SONGS_EACH * DEMO_ARTISTS.length }, (_, n) => {
+  const artist = pick(DEMO_ARTISTS, n);
+  const turn = Math.floor(n / DEMO_ARTISTS.length);
+  const album = pick(artist.albums, turn);
+  const [name, seconds, ...guests] = pick(album.songs, Math.floor(turn / artist.albums.length));
+  return {
+    uri: uri("track", n),
+    kind: "song",
+    name,
+    artists: [artist.name, ...guests],
+    album: album.name,
+    durationMs: seconds * 1000,
+    playable: true,
+  };
+});
 
-const FIRST_WORDS = [
-  "Borrowed", "Quiet", "Copper", "Midnight", "Salted", "Folding",
-  "Second", "Hollow", "Electric", "Lemon", "Distant", "Slow",
-];
-const SECOND_WORDS = [
-  "Harbor", "Telephone", "Orchard", "Staircase", "Weather", "Satellite",
-  "Kitchen", "Parade", "Window", "Highway", "Garden", "Signal",
-];
-
-/** 144 songs, shared out evenly between the artists. */
-const SONGS: readonly Track[] = FIRST_WORDS.flatMap((first, i) =>
-  SECOND_WORDS.map((second, j) => {
-    const n = i * SECOND_WORDS.length + j;
-    const artist = pick(ARTISTS, n);
-    // Every ninth song has a guest, so an artist isn't always listed first.
-    const guest = pick(ARTISTS, n + 3);
-    return {
-      uri: uri("track", n),
-      kind: "song",
-      name: `${first} ${second}`,
-      artists: n % 9 === 0 ? [artist, guest] : [artist],
-      album: pick(pick(ALBUMS, n), i),
-      durationMs: 150_000 + ((n * 7_919) % 150_000),
-      playable: true,
-    };
-  }),
-);
-
+// The awkward items are invented, so nothing untrue is said about a real artist.
 const UNPLAYABLE: Track = {
-  ...pick(SONGS, 20),
   uri: uri("track", 900),
+  kind: "song",
   name: "Withdrawn Waltz",
+  artists: ["Garage Band Nine"],
+  album: "Out of Print",
+  durationMs: 187_000,
   playable: false,
 };
 
 /** Same name and artist as a song above, but a different URI: not a duplicate. */
-const REISSUE: Track = { ...pick(SONGS, 4), uri: uri("track", 901), album: "Corner Shop Sunrise (Reissue)" };
+const REISSUE: Track = { ...pick(SONGS, 4), uri: uri("track", 901), album: "DAMN. COLLECTORS EDITION." };
 
 const EPISODE: Track = {
   uri: uri("episode", 1),

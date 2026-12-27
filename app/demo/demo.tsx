@@ -42,10 +42,10 @@ export function Demo() {
       key={visit}
       service={service}
       initialOpen={DEMO_OPEN}
-      suggestion="Odalys Wren"
+      suggestion="SZA"
     >
       <div className={styles.demo}>
-        <p>Demo, with invented music</p>
+        <p>Demo, with made-up playlists</p>
         <Popover label="Demo options" icon="flask" className={styles.button}>
           <button type="button" onClick={() => service.failAfterWrites(1)}>
             Drop the connection halfway
