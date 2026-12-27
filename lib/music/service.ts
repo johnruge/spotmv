@@ -59,6 +59,8 @@ export interface Track {
   readonly artists: readonly string[];
   readonly album: string;
   readonly durationMs: number;
+  /** When it came out: a year, a month or a day, such as 2017 or 2017-06-09. */
+  readonly released?: string;
   readonly playable: boolean;
 }
 

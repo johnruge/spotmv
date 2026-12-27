@@ -75,10 +75,10 @@ test("each sort key works both ways, and ties stay in their current order", asyn
   const list = {
     id: "list",
     items: [
-      item("a", { name: "beta", artists: ["Zed", "Abe"], durationMs: 20 }, "2025-03-01T00:00:00Z"),
-      item("b", { name: "Alpha", artists: ["moss"], durationMs: 100 }, "2025-01-01T00:00:00Z"),
-      item("c", { name: "Beta", artists: ["Moss"], durationMs: 20 }, "2025-02-01T00:00:00Z"),
-      item("d", { name: "Élan", artists: ["Abe"], durationMs: 3 }, "2025-02-01T00:00:00Z"),
+      item("a", { name: "beta", artists: ["Zed", "Abe"], durationMs: 20, released: "2017-06-09", album: "Dusk" }, "2025-03-01T00:00:00Z"),
+      item("b", { name: "Alpha", artists: ["moss"], durationMs: 100, released: "2016", album: "Cove" }, "2025-01-01T00:00:00Z"),
+      item("c", { name: "Beta", artists: ["Moss"], durationMs: 20, released: "2017", album: "Ash" }, "2025-02-01T00:00:00Z"),
+      item("d", { name: "Élan", artists: ["Abe"], durationMs: 3, released: "2022-12-09", album: "Bay" }, "2025-02-01T00:00:00Z"),
     ],
   };
   const sorted = async (...by: [Parameters<typeof planSort>[1], boolean?]) =>
@@ -90,6 +90,9 @@ test("each sort key works both ways, and ties stay in their current order", asyn
   expect(await sorted("artist", true)).toBe("abcd");
   expect(await sorted("duration")).toBe("dacb");
   expect(await sorted("duration", true)).toBe("bacd");
+  expect(await sorted("album")).toBe("cdba");
+  expect(await sorted("released")).toBe("bcad");
+  expect(await sorted("released", true)).toBe("dacb");
   expect(await sorted("added")).toBe("bcda");
   expect(await sorted("added", true)).toBe("acdb");
 });
