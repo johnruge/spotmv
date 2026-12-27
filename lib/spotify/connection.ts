@@ -2,11 +2,12 @@ import { timingSafeEqual } from "node:crypto";
 import { MusicError } from "@/lib/music/service";
 import { exchangeCode, randomToken, refreshTokens, type Tokens } from "./auth";
 import { clientId } from "./config";
+import { HISTORY } from "./history-files";
 import { createRequest } from "./request";
 import { SpotifyMusicService } from "./service";
 import { deletePrivate, readPrivate, writePrivate } from "./storage";
 
-const FILE = "session.json";
+const FILE = "session";
 
 /** One person uses each copy, so there is one session. The browser only ever holds its id. */
 interface Session extends Tokens {
@@ -38,14 +39,19 @@ export async function connect(redirectUri: string, code: string, verifier: strin
   const tokens = await exchangeCode(clientId()!, redirectUri, code, verifier);
   const me = (await createRequest(async () => tokens.accessToken)({ path: "/me" })) as { id?: unknown } | null;
   if (typeof me?.id !== "string") throw new MusicError("unavailable", "Spotify didn't say who signed in");
-  disconnect();
+  forgetSession();
   const session = { ...tokens, id: randomToken(), userId: me.id };
   save(session);
   return session.id;
 }
 
-/** Forgets the tokens and everything that was read. */
+/** Deletes everything kept about the user: the tokens, what was read and the history. */
 export function disconnect(): void {
+  forgetSession();
+  deletePrivate(HISTORY);
+}
+
+function forgetSession(): void {
   deletePrivate(FILE);
   state.session = null;
   state.service = undefined;
@@ -71,7 +77,7 @@ async function refresh(session: Session): Promise<Session> {
     save(next);
     return next;
   } catch (error) {
-    if (error instanceof MusicError && error.code === "signed_out" && state.session?.id === session.id) disconnect();
+    if (error instanceof MusicError && error.code === "signed_out" && state.session?.id === session.id) forgetSession();
     throw error;
   }
 }
