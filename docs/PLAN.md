@@ -126,6 +126,8 @@ steps that happen outside the code.
 - [x] **17 Compare, stats and whole playlists.** More from the command-line
   tool: what two playlists share, what a playlist is made of, and
   moving or copying every song in one go. (needs 07)
+- [x] **18 Bigger preview.** The home page shows the whole app at work: dragging an
+  artist, gathering one from every playlist, sorting, saving and undoing. (needs 16)
 
 ### Later, not planned yet
 

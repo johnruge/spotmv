@@ -1,0 +1,449 @@
+.preview {
+  margin: 0;
+}
+
+/* Laid out like the app, at the size of the app. */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template:
+    "top top" auto
+    "library panes" minmax(0, 1fr)
+    "tray tray" auto / 15rem minmax(0, 1fr);
+  gap: 0.5rem;
+  height: 45rem;
+  padding: 0.75rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: rgb(56 57 59 / 0.75);
+  box-shadow: var(--edge), 0 2rem 5rem -1.5rem rgb(0 0 0 / 0.6);
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.top {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-area: top;
+  grid-template-columns: auto minmax(0, 20rem) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+  padding-left: 0.5rem;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  overflow: hidden;
+  border-radius: 2rem;
+  background: var(--control);
+  box-shadow: var(--edge), inset 0 0 0 1px rgb(255 255 255 / 0.42);
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.search svg {
+  flex: none;
+}
+
+.search b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.search[data-open] {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.found {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 7.5rem;
+  width: 24rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--float);
+  backdrop-filter: blur(1.5rem);
+  animation: open 0.2s var(--ease);
+}
+
+.found > small,
+.menu > small {
+  display: block;
+  padding: 0 0.5rem 0.375rem;
+  color: var(--quiet);
+  font-weight: 600;
+}
+
+.found ul {
+  grid-template-columns: repeat(auto-fill, 10.5rem);
+}
+
+.library {
+  grid-area: library;
+  min-height: 0;
+  padding: 0.875rem 0.5rem 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--pane);
+  box-shadow: var(--edge);
+}
+
+.library > p {
+  padding: 0 0.5rem 0.5rem;
+  font-weight: 700;
+}
+
+.library li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3125rem 0.5rem;
+}
+
+.library li[data-open] b {
+  color: var(--green-text);
+}
+
+.library span,
+.songs span {
+  min-width: 0;
+}
+
+.library b,
+.library small,
+.songs span > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library b,
+.songs b {
+  font-weight: 600;
+}
+
+.library small,
+.songs small {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.panes {
+  display: grid;
+  grid-area: panes;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Each a colour from its first cover. */
+.pane.pane {
+  --tint: #1f3a6b;
+  animation: none;
+}
+
+.pane.pane:nth-child(2) {
+  --tint: #8c3b1b;
+}
+
+.pane.pane:nth-child(3) {
+  --tint: #17453b;
+}
+
+.pane.pane:nth-child(4) {
+  --tint: #a63d57;
+}
+
+.pane .scroller {
+  padding: 0 0.5rem;
+  overflow: hidden;
+}
+
+.stage li[data-lifted] {
+  opacity: 0.3;
+}
+
+.songs li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3.125rem;
+  padding: 0 0.5rem;
+}
+
+.songs span {
+  flex: 1;
+}
+
+.menu {
+  position: absolute;
+  top: 3.5rem;
+  right: 0.75rem;
+  z-index: 4;
+  width: 14rem;
+  padding: 0.75rem 0.375rem 0.375rem;
+  border-radius: 0.75rem;
+  background: var(--glass);
+  box-shadow: var(--float);
+  animation: open 0.2s var(--ease);
+}
+
+.menu p {
+  padding: 0.4375rem 0.5rem;
+  border-radius: 0.4375rem;
+}
+
+.menu p[data-at] {
+  background: var(--hover);
+}
+
+.tray {
+  display: grid;
+  grid-area: tray;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0 0.625rem;
+  border-radius: var(--radius);
+  background: var(--pane);
+  box-shadow: var(--edge);
+}
+
+.review {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: min(27rem, calc(100% - 2rem));
+  height: fit-content;
+  margin: auto;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--glass);
+  box-shadow: var(--float), 0 0 0 100rem rgb(18 19 21 / 0.45);
+  backdrop-filter: blur(1.5rem);
+  animation: open 0.3s var(--ease);
+}
+
+.review h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.review dl {
+  margin: 0.75rem 0;
+}
+
+.review dl > div,
+.review dt,
+.review dd,
+.apply {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.review dl > div {
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}
+
+.review dt {
+  min-width: 0;
+  font-weight: 550;
+}
+
+.review dt > :first-child {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.review dd {
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.review dd b {
+  min-width: 1.75rem;
+  color: var(--amber);
+  text-align: right;
+}
+
+.review dd b[data-more] {
+  color: var(--green);
+}
+
+.apply {
+  justify-content: space-between;
+  color: var(--quiet);
+}
+
+.toast {
+  position: absolute;
+  bottom: 5.5rem;
+  left: 50%;
+  z-index: 5;
+  padding: 0.625rem 1rem;
+  border-radius: 1.5rem;
+  background: var(--text);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50%;
+  animation: open 0.3s var(--ease);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+
+.hand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.hand svg {
+  position: absolute;
+  top: -3px;
+  left: -5px;
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0.25rem 0.375rem rgb(0 0 0 / 0.45));
+}
+
+.held {
+  opacity: 0;
+}
+
+.held > * {
+  position: absolute;
+  top: -4rem;
+  left: 0;
+  background: none;
+  filter: drop-shadow(0 1rem 1.5rem rgb(0 0 0 / 0.5));
+  translate: -50%;
+}
+
+.preview figcaption {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+}
+
+.preview figcaption p {
+  grid-column: 2;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  animation: open 0.4s var(--ease);
+}
+
+.preview figcaption button {
+  justify-self: end;
+  padding: 0.375rem 0.875rem;
+  border-radius: 2rem;
+  background: var(--control);
+  box-shadow: var(--edge);
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.preview figcaption button:hover {
+  color: var(--text);
+}
+
+/* Without the library, there is still room for four playlists. */
+@media (max-width: 68rem) {
+  .stage {
+    grid-template:
+      "top" auto
+      "panes" minmax(0, 1fr)
+      "tray" auto / minmax(0, 1fr);
+  }
+
+  .library {
+    display: none;
+  }
+}
+
+/* Two playlists, one over the other. */
+@media (max-width: 47.5rem) {
+  .stage {
+    height: 38rem;
+    padding: 0.5rem;
+  }
+
+  .top {
+    grid-template-columns: 1fr auto;
+  }
+
+  .search,
+  .pane.pane:nth-child(n + 3) {
+    display: none;
+  }
+
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Small enough for the names to fit. */
+  .panes .scroller ul:not(.songs) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .menu p:nth-of-type(n + 4),
+  .tray button:not([data-guide]) {
+    display: none;
+  }
+
+  .tray {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+  }
+
+  .preview figcaption {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .preview figcaption p {
+    grid-column: 1;
+    font-size: 1rem;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand,
+  .preview figcaption button {
+    display: none;
+  }
+}
