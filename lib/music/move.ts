@@ -31,14 +31,18 @@ export function planCopy(source: TrackList, destination: TrackList, matches: Mat
   return plan([source], destination, matches, false);
 }
 
-/** Moves an artist's songs from every list given into one. The destination may be among them. */
+/**
+ * Gathers an artist's songs from every list given into one. The destination may
+ * be among them. With `copy`, the songs also stay where they are.
+ */
 export function planCollectArtist(
   lists: readonly TrackList[],
   destination: TrackList,
   artist: string,
+  copy = false,
 ): MovePlan {
   const sources = lists.filter((list) => list.id !== destination.id);
-  return plan(sources, destination, byArtist(artist), true);
+  return plan(sources, destination, byArtist(artist), !copy);
 }
 
 function plan(
