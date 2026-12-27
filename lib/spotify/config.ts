@@ -8,6 +8,9 @@ export function clientId(): string | null {
   return process.env.SPOTIFY_CLIENT_ID || process.env.SPOTIPY_CLIENT_ID || null;
 }
 
+/** Where `npm run mine` serves it. Shown in the set-up guide, for people to type. */
+export const LOCAL_ADDRESS = "http://127.0.0.1:8888";
+
 /**
  * The address of this copy, or null if it was reached by any other name. Another
  * site can point its own domain at 127.0.0.1, and this keeps such requests out.

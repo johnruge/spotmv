@@ -16,7 +16,8 @@ the history.
 
 Spotify only opens an app to everyone when a registered business runs it. For
 everyone else, the way to use it is with a Spotify app of your own, which takes a
-few minutes and needs Spotify Premium.
+few minutes and needs Spotify Premium. The
+[set-up page](https://spotmv.vercel.app/setup) has more detail, and what to know first.
 
 1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard).
    Choose "Web API", and add this redirect address exactly:

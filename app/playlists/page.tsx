@@ -17,7 +17,7 @@ const PROBLEMS: readonly MusicErrorCode[] = ["signed_out", "forbidden", "quota_e
 
 /** Your own Spotify. Only in a copy that runs on your computer. */
 export default async function PlaylistsPage({ searchParams }: PageProps<"/playlists">) {
-  if (!clientId()) notFound();
+  if (!clientId()) redirect("/setup");
   const host = (await headers()).get("host") ?? "";
   // Spotify only sends people back to the number, not the name.
   if (/^localhost(:\d+)?$/.test(host)) redirect(`http://${host.replace("localhost", "127.0.0.1")}/playlists`);

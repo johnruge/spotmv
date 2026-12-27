@@ -25,12 +25,22 @@
   }
 }
 
-.menu button {
+.menu button,
+.menu a {
   display: block;
   width: 100%;
   padding: 0.5rem 0.625rem;
   border-radius: 0.4375rem;
   text-align: left;
+}
+
+.menu a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background: var(--hover);
 }
 
 .menu button:not(:disabled):hover,
