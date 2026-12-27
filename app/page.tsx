@@ -23,7 +23,7 @@ export default function Home() {
         <Link href="/demo" className={`${buttons.primary} ${styles.cta}`}>
           Try the demo
         </Link>
-        <small>No account needed. The music in it is invented.</small>
+        <small>No account needed. The playlists in it are made up.</small>
       </section>
 
       <Flight />
@@ -82,7 +82,9 @@ export default function Home() {
         </section>
 
         <footer className={styles.footer}>
-          spotmv is an independent project. It isn’t made by or affiliated with Spotify.
+          spotmv is an independent project. It isn’t made by or affiliated with
+          Spotify, or with the artists in the demo. Their song titles come from{" "}
+          <a href="https://musicbrainz.org">MusicBrainz</a>, and the covers are drawings.
         </footer>
       </div>
     </main>

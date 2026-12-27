@@ -4,7 +4,7 @@ Move songs between your Spotify playlists in bulk. Open up to six playlists side
 by side, search for an artist, and drag all their songs onto a playlist. Review
 the changes, apply them, and undo them if you change your mind.
 
-**[Try the demo](https://spotmv.vercel.app/demo)**. It runs on invented playlists,
+**[Try the demo](https://spotmv.vercel.app/demo)**. It runs on made-up playlists,
 so it needs no Spotify account. Signing in with a real one is the next step:
 [docs/PLAN.md](docs/PLAN.md) says what is being built and in what order.
 

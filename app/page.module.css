@@ -13,14 +13,16 @@
 }
 
 .nav a,
-.built a {
+.built a,
+.footer a {
   color: var(--text);
   text-underline-offset: 0.2em;
   text-decoration-color: var(--line-strong);
 }
 
 .nav a:hover,
-.built a:hover {
+.built a:hover,
+.footer a:hover {
   text-decoration-color: var(--green);
 }
 

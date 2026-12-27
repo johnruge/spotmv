@@ -3,7 +3,7 @@ import { Demo } from "./demo";
 
 export const metadata: Metadata = {
   title: "Demo - spotmv",
-  description: "Try spotmv with invented playlists. No Spotify account needed.",
+  description: "Try spotmv with made-up playlists. No Spotify account needed.",
 };
 
 export default function DemoPage() {

@@ -17,9 +17,9 @@ test("text matches from the start of a word, ignoring case and accents", () => {
 });
 
 test("an artist's songs count once each, wherever they are", () => {
-  const { artists } = search("odalys");
+  const { artists } = search("sza");
   const uris = artists[0]!.tracks.map(({ uri }) => uri);
-  expect(artists.map(({ name }) => name)).toEqual(["Odalys Wren"]);
+  expect(artists.map(({ name }) => name)).toEqual(["SZA"]);
   expect(new Set(uris).size).toBe(uris.length);
   expect(artists[0]!.listCount).toBeGreaterThan(1);
 });

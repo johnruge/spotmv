@@ -2,22 +2,22 @@ import { Cover, Mosaic } from "@/components/ui/cover";
 import styles from "./flight.module.css";
 
 const STAYING = [
-  ["Borrowed Harbor", "Paper Lanterns Club", "Small Hours Lending Library"],
-  ["Copper Parade", "Velvet Almanac", "Moon Tables"],
-  ["Salted Weather", "Kestrel Avenue", "Corner Shop Sunrise"],
+  ["Nights", "Frank Ocean", "Blonde"],
+  ["Karma Police", "Radiohead", "OK Computer"],
+  ["Digital Love", "Daft Punk", "Discovery"],
 ] as const;
 
 const NEARBY = [
-  ["Slow Harbor", "Juniper Static", "Weather for Two"],
-  ["Paper Weather", "The Night Ferries", "Last Boat Home"],
-  ["Golden Telephone", "Marigold Exit", "Postcards"],
-  ["Second Orchard", "Kestrel Avenue", "Corner Shop Sunrise"],
+  ["Nude", "Radiohead", "In Rainbows"],
+  ["CHIHIRO", "Billie Eilish", "Hit Me Hard and Soft"],
+  ["Hold Up", "Beyoncé", "Lemonade"],
+  ["Eventually", "Tame Impala", "Currents"],
 ] as const;
 
 const MOVING = [
-  ["Quiet Satellite", "Odalys Wren", "The Long Exhale"],
-  ["Midnight Telephone", "Odalys Wren", "Tidewater"],
-  ["Copper Highway", "Odalys Wren", "Rooms I Kept"],
+  ["Kill Bill", "SZA", "SOS"],
+  ["Love Galore", "SZA", "Ctrl"],
+  ["Good Days", "SZA", "SOS"],
 ] as const;
 
 type Song = (typeof STAYING | typeof NEARBY | typeof MOVING)[number];
@@ -28,7 +28,7 @@ export function Flight() {
     <div className={styles.stage} aria-hidden="true">
       <div className={styles.scene}>
         <div className={styles.list}>
-          <Heading name="Road trip" albums={["Small Hours Lending Library", "The Long Exhale", "Moon Tables", "Tidewater"]} />
+          <Heading name="Road trip" albums={["Blonde", "SOS", "OK Computer", "Discovery"]} />
           {STAYING.map((song, i) => (
             <div key={song[0]}>
               <Row song={song} />
@@ -37,7 +37,7 @@ export function Flight() {
           ))}
         </div>
         <div className={`${styles.list} ${styles.destination}`}>
-          <Heading name="Only Odalys" albums={["Rooms I Kept", "Tidewater", "The Long Exhale", "Lights for the Walk Home"]} />
+          <Heading name="Only SZA" albums={["SOS"]} />
           {MOVING.map((song) => (
             <div key={song[0]} className={styles.arrival}>
               <Row song={song} />
@@ -45,7 +45,7 @@ export function Flight() {
           ))}
         </div>
         <div className={`${styles.list} ${styles.nearby}`}>
-          <Heading name="Slow Sunday" albums={["Weather for Two", "Last Boat Home", "Postcards", "Corner Shop Sunrise"]} />
+          <Heading name="Slow Sunday" albums={["In Rainbows", "Hit Me Hard and Soft", "Lemonade", "Currents"]} />
           {NEARBY.map((song) => (
             <Row key={song[0]} song={song} />
           ))}
