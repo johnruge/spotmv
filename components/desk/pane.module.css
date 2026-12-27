@@ -6,19 +6,17 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius);
-  background:
-    linear-gradient(180deg, color-mix(in oklab, var(--tint) 62%, transparent), transparent 11rem),
-    var(--glass);
-  box-shadow: var(--edge), var(--shadow);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
   container: pane / inline-size;
-  transition: box-shadow 0.2s ease, transform 0.35s var(--ease);
-  animation: appear 0.4s var(--ease) backwards;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+  animation: appear 0.3s var(--ease) backwards;
 }
 
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(0.75rem) scale(0.985);
+    transform: translateY(0.5rem);
   }
 }
 
@@ -27,12 +25,12 @@
 }
 
 .pane[data-over="ready"] {
-  box-shadow: var(--edge), inset 0 0 0 2px var(--green), 0 0 4rem -0.75rem rgb(30 215 96 / 0.6);
-  transform: scale(1.008);
+  background: #f7fcf9;
+  box-shadow: 0 0 0 2px var(--green);
 }
 
 .pane[data-over="refused"] {
-  box-shadow: var(--edge), inset 0 0 0 2px rgb(255 196 107 / 0.6);
+  box-shadow: 0 0 0 2px var(--amber);
 }
 
 .header {
@@ -57,8 +55,8 @@
 
 .heading h2 {
   overflow: hidden;
-  font-size: 1.1875rem;
-  font-weight: 700;
+  font-size: 1.125rem;
+  font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -84,35 +82,69 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 50%;
+  border-radius: 0.5rem;
   color: var(--quiet);
 }
 
 .tool:hover {
-  background: rgb(255 255 255 / 0.12);
+  background: var(--hover);
   color: var(--text);
 }
 
+.tool[aria-expanded="true"] {
+  color: var(--green);
+}
+
 .filter {
-  min-height: 2.125rem;
+  min-height: 2.25rem;
   margin: 0 0.875rem 0.5rem;
   font-size: 0.875rem;
 }
 
 .delta {
-  display: flex;
-  gap: 0.375rem;
-  font-size: 0.8125rem;
+  margin-left: 0.375rem;
   font-weight: 650;
-  font-variant-numeric: tabular-nums;
+}
+
+.delta > * + * {
+  margin-left: 0.375rem;
 }
 
 .delta [data-kind="in"] {
-  color: var(--green-bright);
+  color: var(--green);
 }
 
 .delta [data-kind="out"] {
   color: var(--amber);
+}
+
+/* Only a wide playlist has room for the album, and for headings. */
+.columns {
+  display: none;
+  gap: 0.625rem;
+  margin: 0 0.5rem;
+  padding: 0 0.625rem 0.375rem 3.625rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.columns :nth-child(1) {
+  flex: 1 1 60%;
+}
+
+.columns :nth-child(2) {
+  flex: 1 1 40%;
+}
+
+@container pane (min-width: 34rem) {
+  .columns {
+    display: flex;
+  }
+}
+
+[data-density="compact"] .columns {
+  padding-left: 2.625rem;
 }
 
 .artists {
@@ -127,9 +159,9 @@
   align-items: center;
   gap: 0.375rem;
   padding: 0.3125rem 0.4375rem 0.3125rem 0.5rem;
-  border-radius: 1rem;
+  border-radius: 0.5rem;
   background: var(--green-soft);
-  color: var(--green-bright);
+  color: var(--green);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: grab;
@@ -139,17 +171,12 @@
 }
 
 .artist:hover {
-  background: rgb(30 215 96 / 0.26);
+  box-shadow: inset 0 0 0 1px var(--green);
 }
 
 .artist b {
-  min-width: 1.25rem;
-  padding: 0 0.3125rem;
-  border-radius: 1rem;
-  background: var(--green);
-  color: var(--on-green);
-  font-size: 0.75rem;
-  text-align: center;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .scroller {
@@ -203,9 +230,10 @@
   max-width: calc(100% - 1.25rem);
   margin: 0 auto;
   padding: 0.3125rem 0.3125rem 0.3125rem 0.875rem;
-  border-radius: 1.5rem;
-  background: #2c3833;
-  box-shadow: var(--edge), 0 0.75rem 1.5rem rgb(0 0 0 / 0.45);
+  border-radius: 0.75rem;
+  background: var(--text);
+  box-shadow: 0 0.75rem 1.5rem -0.25rem rgb(0 0 0 / 0.3);
+  color: #fff;
   font-size: 0.8125rem;
   white-space: nowrap;
   animation: rise 0.28s var(--ease);
@@ -230,13 +258,13 @@
   align-items: center;
   height: 1.875rem;
   padding: 0 0.6875rem;
-  border-radius: 1rem;
+  border-radius: 0.5rem;
   font-weight: 600;
   white-space: pre;
 }
 
 .selection button:hover {
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.16);
 }
 
 .selection button:last-child {
@@ -250,10 +278,10 @@
   z-index: 3;
   max-width: calc(100% - 1.5rem);
   padding: 0.5rem 1rem;
-  border-radius: 1.5rem;
+  border-radius: 0.625rem;
   background: var(--green);
-  box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 0.4);
-  color: var(--on-green);
+  box-shadow: 0 0.75rem 1.5rem -0.25rem rgb(0 0 0 / 0.3);
+  color: #fff;
   font-weight: 650;
   text-align: center;
   transform: translateX(-50%);

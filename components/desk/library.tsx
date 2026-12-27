@@ -1,83 +1,86 @@
-import Link from "next/link";
-import { useMemo, type Ref } from "react";
-import { Brand } from "@/components/ui/brand";
-import { albumsOf, Cover, Mosaic } from "@/components/ui/cover";
+import { useMemo, useState } from "react";
+import { albumsOf, Mosaic } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icons";
-import { SearchField } from "@/components/ui/search-field";
-import { searchLibrary, type ArtistMatch } from "@/lib/music/search";
-import { LIKED_SONGS, type Playlist, type Track } from "@/lib/music/service";
+import { LIKED_SONGS, type Playlist } from "@/lib/music/service";
 import type { Lists } from "@/lib/music/staging";
 import { useBeginDrag, type Drag } from "./drag";
 import styles from "./library.module.css";
-import { playlists as countPlaylists, songs } from "./words";
+import { Popover } from "./popover";
+import rows from "./rows.module.css";
+import { songs } from "./words";
 
-const MAX_SONGS = 12;
-
-interface Props {
+export interface LibraryState {
   readonly playlists: readonly Playlist[];
   readonly saved: Lists;
   /** What the lists will hold once the waiting changes are saved. */
   readonly lists: Lists;
   readonly open: ReadonlySet<string>;
   readonly drag: Drag | null;
-  readonly query: string;
-  readonly searchRef: Ref<HTMLInputElement>;
-  onSearch(query: string): void;
   onToggle(id: string): void;
-  onSendArtist(artist: ArtistMatch): void;
-  onSendSong(track: Track, from: string): void;
 }
 
-type RowProps = Pick<Props, "saved" | "lists" | "open" | "drag" | "onToggle">;
+const ORDERS = ["Library order", "A to Z", "Most songs"] as const;
+type Order = (typeof ORDERS)[number];
 
-/** Every playlist, and the search across all of them. Each row takes songs dropped on it. */
-export function LibraryPanel(props: Props) {
-  const { playlists, saved, lists, open, drag, query, searchRef, onSearch, onToggle } = props;
-  const row = { saved, lists, open, drag, onToggle };
-  const isSearching = query.trim() !== "";
-  // The playlists come back while something is dragged, because they're where it can go.
-  const showResults = isSearching && (!drag?.underway || drag.payload.kind === "playlist");
+/** Every playlist. Each one takes songs dropped on it, and opens with a click. */
+export function LibraryPanel({
+  library,
+  narrow,
+  onNarrow,
+}: {
+  library: LibraryState;
+  /** Shows only the covers. */
+  narrow: boolean;
+  onNarrow(): void;
+}) {
+  const { playlists, saved } = library;
+  const [order, setOrder] = useState<Order>("Library order");
+  // Sorted by what is saved, so rows don't jump about while songs are being moved.
+  const sorted = useMemo(() => {
+    if (order === "A to Z") return playlists.toSorted((a, b) => a.name.localeCompare(b.name));
+    if (order === "Library order") return playlists;
+    const size = ({ id, total }: Playlist) => saved.get(id)?.items.length ?? total;
+    return playlists.toSorted((a, b) => size(b) - size(a));
+  }, [playlists, saved, order]);
 
   return (
-    <aside className={styles.library} aria-label="Library">
-      <Link href="/" className={styles.brand}>
-        <Brand />
-      </Link>
-
-      <SearchField
-        className={styles.search}
-        inputRef={searchRef}
-        label="Search every playlist"
-        placeholder="Search all songs"
-        value={query}
-        onChange={onSearch}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") onSearch("");
-        }}
-      >
-        {!isSearching && <kbd>/</kbd>}
-      </SearchField>
-
-      <div className={styles.views}>
-        <ul className={styles.list} data-scroller data-away={showResults || undefined} aria-label="Playlists">
-          {playlists.map((playlist) => (
-            <PlaylistRow key={playlist.id} playlist={playlist} {...row} />
+    <aside className={styles.library} aria-label="Library" data-narrow={narrow || undefined}>
+      <header className={styles.header}>
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-expanded={!narrow}
+          title={narrow ? "Expand your library" : "Shrink your library"}
+          onClick={onNarrow}
+        >
+          <Icon name="sidebar" />
+          <span>Your library</span>
+        </button>
+        <Popover label="Sort your library" icon="sort" className={styles.sort}>
+          {ORDERS.map((name) => (
+            <button key={name} type="button" aria-pressed={name === order} onClick={() => setOrder(name)}>
+              {name}
+            </button>
           ))}
-        </ul>
-        {isSearching && <Results {...props} row={row} away={!showResults} />}
-      </div>
+        </Popover>
+      </header>
+      <ul className={styles.list} data-scroller aria-label="Playlists">
+        {sorted.map((playlist) => (
+          <PlaylistRow key={playlist.id} playlist={playlist} {...library} />
+        ))}
+      </ul>
     </aside>
   );
 }
 
-function PlaylistRow({
+export function PlaylistRow({
   playlist: { id, name, owned, total },
   saved,
   lists,
   open,
   drag,
   onToggle,
-}: RowProps & { playlist: Playlist }) {
+}: LibraryState & { playlist: Playlist }) {
   const beginDrag = useBeginDrag();
   const list = lists.get(id);
   const albums = albumsOf(list?.items ?? []);
@@ -88,122 +91,28 @@ function PlaylistRow({
     <li>
       <button
         type="button"
-        className={styles.row}
+        className={rows.row}
+        title={name}
         aria-pressed={open.has(id)}
         data-drop-list={id}
         data-over={over ? (over.refusal === null ? "ready" : "refused") : undefined}
         onPointerDown={(event) => beginDrag(event, () => ({ kind: "playlist", id, name, albums }))}
         onClick={() => onToggle(id)}
       >
-        <span data-landing-spot className={styles.art}>
+        <span data-landing-spot className={rows.art}>
           <Mosaic albums={albums} liked={id === LIKED_SONGS} />
         </span>
-        <span className={styles.text}>
+        <span className={rows.text}>
           <b>{name}</b>
           <small>{owned ? songs(count) : "Someone else’s playlist"}</small>
         </span>
         {change !== 0 && (
-          <span key={change} className={styles.change} data-less={change < 0 || undefined}>
+          <span key={change} className={rows.change} data-less={change < 0 || undefined}>
             {change > 0 ? `+${change}` : `−${-change}`}
           </span>
         )}
         {!owned && <Icon name="lock" size={15} />}
       </button>
     </li>
-  );
-}
-
-function Results({
-  playlists,
-  lists,
-  query,
-  row,
-  away,
-  onSendArtist,
-  onSendSong,
-}: Props & { row: RowProps; away: boolean }) {
-  const beginDrag = useBeginDrag();
-  const found = useMemo(() => searchLibrary(playlists, lists, query), [playlists, lists, query]);
-  const { artists, playlists: named } = found;
-  const nothing = artists.length + found.songs.length + named.length === 0;
-
-  return (
-    <div className={styles.results} data-scroller data-away={away || undefined} aria-label="Search results" role="region">
-      {nothing && <p className={styles.nothing}>Nothing matches “{query.trim()}”.</p>}
-
-      {artists.length > 0 && (
-        <section>
-          <h2>Artists</h2>
-          <ul>
-            {artists.map((artist) => (
-              <li key={artist.name}>
-                <button
-                  type="button"
-                  className={styles.row}
-                  onPointerDown={(event) =>
-                    beginDrag(event, () => ({ kind: "artist", artist: artist.name, tracks: artist.tracks }))
-                  }
-                  onClick={() => onSendArtist(artist)}
-                >
-                  <span className={styles.stack} aria-hidden="true">
-                    {albumsOf(artist.tracks.map((track) => ({ track }))).slice(0, 3).map((album) => (
-                      <Cover key={album} album={album} />
-                    ))}
-                  </span>
-                  <span className={styles.text}>
-                    <b>{artist.name}</b>
-                    <small>
-                      {songs(artist.tracks.length)} in {countPlaylists(artist.listCount)}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className={styles.hint}>Drag an artist to gather all their songs in one playlist.</p>
-        </section>
-      )}
-
-      {named.length > 0 && (
-        <section>
-          <h2>Playlists</h2>
-          <ul>
-            {named.map((playlist) => (
-              <PlaylistRow key={playlist.id} playlist={playlist} {...row} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {found.songs.length > 0 && (
-        <section>
-          <h2>Songs</h2>
-          <ul>
-            {found.songs.slice(0, MAX_SONGS).map(({ track, listId }) => (
-              <li key={track.uri}>
-                <button
-                  type="button"
-                  className={styles.row}
-                  onPointerDown={(event) =>
-                    beginDrag(event, () => ({ kind: "tracks", from: listId, tracks: [track], copyOnly: true }))
-                  }
-                  onClick={() => onSendSong(track, listId)}
-                >
-                  <Cover album={track.album} />
-                  <span className={styles.text}>
-                    <b>{track.name}</b>
-                    <small>{track.artists.join(", ")}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className={styles.hint}>
-            {found.songs.length > MAX_SONGS && `${found.songs.length - MAX_SONGS} more. Keep typing to narrow it down. `}
-            Dragging a song from here copies it.
-          </p>
-        </section>
-      )}
-    </div>
   );
 }

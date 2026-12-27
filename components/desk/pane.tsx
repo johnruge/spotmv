@@ -1,6 +1,5 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { albumsOf, Mosaic } from "@/components/ui/cover";
-import { tintOf } from "@/components/ui/cover-art";
 import { Icon } from "@/components/ui/icons";
 import { SearchField } from "@/components/ui/search-field";
 import { canMove } from "@/lib/music/move";
@@ -39,6 +38,8 @@ export function Pane(props: PaneProps) {
   const { id, name } = playlist;
   const beginDrag = useBeginDrag();
   const [filter, setFilter] = useState("");
+  const [finding, setFinding] = useState(false);
+  const findButton = useRef<HTMLButtonElement>(null);
   const all = useMemo(() => list?.items ?? [], [list]);
   const albums = useMemo(() => albumsOf(all), [all]);
   const matches = useMemo(() => matcher(filter), [filter]);
@@ -65,11 +66,15 @@ export function Pane(props: PaneProps) {
     return new Set(shown.map(({ track }) => track.uri).filter((uri) => selected.has(uri)));
   }, [selected, shown]);
 
+  const stopFinding = () => {
+    setFilter("");
+    setFinding(false);
+  };
+
   return (
     <section
       className={styles.pane}
       aria-label={name}
-      style={{ "--tint": tintOf(id, saved?.items) } as CSSProperties}
       tabIndex={-1}
       data-focus-home
       data-slot={slot}
@@ -88,10 +93,30 @@ export function Pane(props: PaneProps) {
           <h2>{name}</h2>
           <p>
             {songs(list ? all.length : playlist.total)}
-            {list && all.length > 0 && <span className={styles.length}> · {formatLength(length)}</span>}
+            {(added > 0 || leaving > 0) && (
+              <span className={styles.delta}>
+                {added > 0 && <span data-kind="in">+{added}</span>}
+                {leaving > 0 && <span data-kind="out">−{leaving}</span>}
+                <span className="visually-hidden">waiting to be saved</span>
+              </span>
+            )}
+            {list && all.length > 0 && <span className={styles.length}>, {formatLength(length)}</span>}
           </p>
         </div>
         <div className={styles.tools}>
+          {list && all.length > 0 && (
+            <button
+              ref={findButton}
+              type="button"
+              className={styles.tool}
+              aria-label={`Search ${name}`}
+              aria-expanded={finding}
+              title="Find in this playlist"
+              onClick={() => (finding ? stopFinding() : setFinding(true))}
+            >
+              <Icon name="search" />
+            </button>
+          )}
           {list && <PaneMenu {...props} list={list} onSelectAll={() => onSelect(movableUris(all))} />}
           <button type="button" className={styles.tool} aria-label={`Close ${name}`} onClick={onClose}>
             <Icon name="close" />
@@ -99,22 +124,21 @@ export function Pane(props: PaneProps) {
         </div>
       </header>
 
-      {list && all.length > 0 && (
+      {finding && list && all.length > 0 && (
         <SearchField
           className={styles.filter}
           label={`Find in ${name}`}
-          placeholder="Find in this playlist"
+          placeholder="Find an artist or song"
+          autoFocus
           value={filter}
           onChange={setFilter}
-        >
-          {(added > 0 || leaving > 0) && (
-            <span className={styles.delta}>
-              {added > 0 && <span data-kind="in">+{added}</span>}
-              {leaving > 0 && <span data-kind="out">−{leaving}</span>}
-              <span className="visually-hidden">waiting to be saved</span>
-            </span>
-          )}
-        </SearchField>
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            stopFinding();
+            findButton.current?.focus();
+          }}
+        />
       )}
 
       {artists.length > 0 && (
@@ -137,6 +161,14 @@ export function Pane(props: PaneProps) {
             </li>
           ))}
         </ul>
+      )}
+
+      {shown.length > 0 && (
+        <div className={styles.columns} aria-hidden="true">
+          <span>Title</span>
+          <span>Album</span>
+          <span>Time</span>
+        </div>
       )}
 
       <div className={styles.scroller} data-scroller>

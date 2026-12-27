@@ -1,24 +1,41 @@
 .desk {
   display: grid;
   grid-template:
-    "library toolbar" auto
+    "top top" auto
     "library panes" minmax(0, 1fr)
-    "library tray" auto / clamp(14rem, 20vw, 17.5rem) minmax(0, 1fr);
-  gap: 0.75rem;
+    "bar bar" auto / clamp(14rem, 19vw, 17rem) minmax(0, 1fr);
+  gap: 0.5rem;
   height: 100dvh;
-  padding: 0.75rem;
+  padding: 0.5rem;
   overflow: hidden;
+  background: var(--ground);
 }
 
-.desk:not([data-library]) {
-  grid-template:
-    "toolbar" auto
-    "panes" minmax(0, 1fr)
-    "tray" auto / minmax(0, 1fr);
+.desk[data-narrow] {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
 }
 
-.desk:not([data-library]) .library {
-  display: none;
+/* The search sits in the middle of the window, whatever is either side of it. */
+.top {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  grid-area: top;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.5rem;
+}
+
+.brand {
+  width: fit-content;
+  margin-left: 0.625rem;
+  border-radius: 0.375rem;
+  text-decoration: none;
+}
+
+.extra {
+  justify-self: end;
 }
 
 .library {
@@ -27,22 +44,17 @@
   min-height: 0;
 }
 
-.toolbar {
-  grid-area: toolbar;
-  min-height: 2.5rem;
-}
-
 .panes {
   display: grid;
   grid-area: panes;
   grid-auto-rows: minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
   min-height: 0;
   /* Scrolls sideways once the playlists would get too narrow to read. The
-     padding keeps their shadows from being cut off. */
-  margin: -0.75rem;
-  padding: 0.75rem;
+     padding keeps their outlines from being cut off. */
+  margin: -0.25rem;
+  padding: 0.25rem;
   overflow: auto hidden;
 }
 
@@ -56,11 +68,27 @@
   grid-template-columns: repeat(3, minmax(15rem, 1fr));
 }
 
+/* What's waiting, what to do about it, and how to see it. */
+.bar {
+  display: grid;
+  grid-area: bar;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0 0.5rem;
+}
+
 .tray {
-  display: flex;
-  grid-area: tray;
-  min-width: 0;
+  display: grid;
+  grid-column: 1 / 3;
+  grid-template-columns: subgrid;
+  align-items: center;
   outline: none;
+}
+
+.bar > :last-child:not(.tray) {
+  grid-column: 3;
 }
 
 .empty {
@@ -87,7 +115,7 @@
 .toasts {
   position: fixed;
   right: 0;
-  bottom: 5.25rem;
+  bottom: 5rem;
   left: 0;
   z-index: 20;
   display: grid;
@@ -97,27 +125,27 @@
 }
 
 .toast {
-  padding: 0.625rem 1.125rem;
-  border-radius: 1.5rem;
-  background: #f1f6f3;
-  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
-  color: #0c1410;
+  padding: 0.625rem 1rem;
+  border-radius: 0.625rem;
+  background: var(--text);
+  box-shadow: 0 1rem 2rem -0.5rem rgb(0 0 0 / 0.35);
+  color: #fff;
   font-weight: 600;
   text-align: center;
-  animation: rise 0.45s var(--spring);
+  animation: rise 0.35s var(--ease);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(1rem) scale(0.94);
+    transform: translateY(1rem);
   }
 }
 
 .bone {
   border-radius: var(--radius);
-  background: var(--glass);
-  box-shadow: var(--edge);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
   animation: breathe 1.6s ease-in-out infinite alternate;
 }
 
@@ -137,30 +165,38 @@
 
 @media (max-width: 47.5rem) {
   .desk,
-  .desk:not([data-library]) {
+  .desk[data-narrow] {
     grid-template:
+      "top" auto
       "library" auto
-      "toolbar" auto
       "panes" minmax(0, 1fr)
-      "tray" auto / minmax(0, 1fr);
-    gap: 0.5rem;
-    padding: 0.5rem;
+      "bar" auto / minmax(0, 1fr);
   }
 
-  .desk:not([data-library]) .library {
-    display: grid;
+  .top {
+    grid-template: "brand extra" auto "search search" auto / 1fr auto;
+    gap: 0.25rem 1rem;
   }
 
-  .toolbar {
-    min-height: 0;
+  .top > :nth-child(2):not(.extra) {
+    grid-area: search;
+  }
+
+  .extra {
+    grid-area: extra;
+  }
+
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
   }
 
   /* One playlist at a time, with the next one peeking in from the side. */
   .panes,
   .panes[data-views] {
     display: flex;
-    margin: 0 -0.5rem;
-    padding: 0 0.5rem;
+    margin: -0.25rem -0.5rem;
+    padding: 0.25rem 0.5rem;
     overflow: auto hidden;
     scroll-padding: 0.5rem;
     scroll-snap-type: x mandatory;
@@ -185,7 +221,7 @@
 /* A short window, such as a zoomed-in one: let the page scroll and keep the lists usable. */
 @media (max-height: 34rem) {
   .desk,
-  .desk:not([data-library]) {
+  .desk[data-narrow] {
     height: auto;
     min-height: 100dvh;
     overflow: visible;
