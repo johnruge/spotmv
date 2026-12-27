@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Brand } from "@/components/ui/brand";
 import { Icon } from "@/components/ui/icons";
 import type { MusicService } from "@/lib/music/service";
@@ -345,10 +345,11 @@ function LoadFailed() {
 /** "/" or Command-K searches. Command-Z takes back the last change that isn't saved. */
 function useShortcuts(actions: { search(): void; takeBack(): void }): void {
   const latest = useRef(actions);
-  useEffect(() => {
+  // Ready as soon as the desk can be seen, so a quick key press isn't lost.
+  useLayoutEffect(() => {
     latest.current = actions;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       const typing = event.target instanceof HTMLInputElement;
