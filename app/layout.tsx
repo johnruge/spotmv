@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { Figtree } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import "./globals.css";
+
+// Downloaded when the app is built, so visitors never contact Google.
+const font = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font" });
 
 export const metadata: Metadata = {
   title: "spotmv",
@@ -14,7 +18,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
 
   return (
-    <html lang="en">
+    <html lang="en" className={font.variable}>
       <body>{children}</body>
     </html>
   );

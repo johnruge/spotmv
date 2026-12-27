@@ -1,12 +1,13 @@
 import styles from "./brand.module.css";
-import { Icon } from "./icons";
 
+/** Three songs, one of them on its way out. */
 export function Brand() {
   return (
     <span className={styles.brand}>
-      <span className={styles.mark} aria-hidden="true">
-        <Icon name="arrow" size={16} strokeWidth="2.6" />
-      </span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
+        <path d="M3 5.5h11M3 18.5h11" stroke="currentColor" />
+        <path className={styles.moving} d="M10 12h11" />
+      </svg>
       spotmv
     </span>
   );
