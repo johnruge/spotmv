@@ -201,6 +201,18 @@
   color: var(--quiet);
 }
 
+/* The one button with a word on it, because people look for it. */
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: auto;
+  padding: 0 0.625rem 0 0.4375rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 .tool:hover {
   background: var(--hover);
   color: var(--text);
@@ -258,6 +270,26 @@
 .columns :nth-child(2) {
   display: none;
   flex: 1 1 40%;
+}
+
+/* As wide as its column, so there is more to click. */
+.columns button {
+  overflow: hidden;
+  border-radius: 0.25rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.columns button:last-child {
+  text-align: right;
+}
+
+.columns button:not(:disabled):hover {
+  color: var(--text);
+}
+
+.columns button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* The songs are numbered below this, and then come their covers. */
@@ -436,6 +468,25 @@
 
 .pane[data-over="refused"] .promise {
   background: var(--amber);
+}
+
+/* Beside the name there is only room for the icon. */
+:is([data-views="4"], [data-views="6"], [data-density="compact"] [data-views]) .sort {
+  padding: 0 0.4375rem;
+
+  span {
+    display: none;
+  }
+}
+
+@container pane (max-width: 16rem) {
+  .sort {
+    padding: 0 0.4375rem;
+  }
+
+  .sort span {
+    display: none;
+  }
 }
 
 @container pane (max-width: 21rem) {

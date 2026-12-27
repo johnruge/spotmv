@@ -121,6 +121,8 @@ steps that happen outside the code.
   whole: safer saves, a safer way back from Spotify, and clearer wording.
   (needs 13)
 - [x] **15 Plainer words.** A shorter, clearer home page and README.
+- [x] **16 Easier sorting.** A Sort button with its name on it, headings that sort when
+  clicked, and a pointer to it in the demo. (needs 04, 13)
 
 ### Later, not planned yet
 

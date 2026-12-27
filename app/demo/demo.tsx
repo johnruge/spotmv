@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Desk, type Progress } from "@/components/desk/desk";
 import { Popover } from "@/components/desk/popover";
 import { DEMO_LIBRARY, DEMO_OPEN } from "@/lib/music/demo-library";
@@ -28,6 +28,8 @@ class UnhurriedFake extends FakeMusicService {
   }
 }
 
+const TOUR = { progress: "start", finished: false } as const;
+
 const pause = () => new Promise((resolve) => setTimeout(resolve, 70));
 
 /**
@@ -36,7 +38,13 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 70));
  */
 export function Demo() {
   const [{ service, history, visit }, setVisit] = useState(() => startVisit(0));
-  const [progress, setProgress] = useState<Progress>("start");
+  const [{ progress, finished }, setTour] = useState<{ progress: Progress; finished: boolean }>(TOUR);
+  // Sorting is the last thing it shows, so it leaves once something is tried after that.
+  const onProgress = useCallback(
+    (next: Progress) =>
+      setTour((now) => ({ progress: next, finished: now.finished || (now.progress === "done" && next === "waiting") })),
+    [],
+  );
   const [guided, setGuided] = useState(true);
 
   return (
@@ -46,12 +54,12 @@ export function Demo() {
       history={history}
       initialOpen={DEMO_OPEN}
       suggestion="SZA"
-      onProgress={setProgress}
+      onProgress={onProgress}
     >
       <div className={styles.demo}>
         <Link href="/setup">Use your own playlists</Link>
         <Popover label="Demo options" icon="flask" className={styles.button}>
-          {progress !== "done" && (
+          {!finished && (
             <button type="button" onClick={() => setGuided(!guided)}>
               {guided ? "Hide the pointer" : "Show me what to do"}
             </button>
@@ -62,14 +70,17 @@ export function Demo() {
           <p>The next save stops after one step, so you can see how it recovers.</p>
           <button
             type="button"
-            onClick={() => setVisit(startVisit(visit + 1))}
+            onClick={() => {
+              setVisit(startVisit(visit + 1));
+              setTour(TOUR);
+            }}
           >
             Start over
           </button>
           <Link href="/setup">Use your own playlists</Link>
         </Popover>
       </div>
-      {guided && <Guide progress={progress} />}
+      {guided && !finished && <Guide progress={progress} />}
     </Desk>
   );
 }

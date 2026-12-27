@@ -6,12 +6,18 @@ import styles from "./popover.module.css";
 export function Popover({
   label,
   icon,
+  text,
   className,
+  guide,
   children,
 }: {
   label: string;
   icon: IconName;
+  /** Shown beside the icon. */
+  text?: string;
   className?: string;
+  /** What the demo's pointer knows it by. */
+  guide?: string;
   children: ReactNode;
 }) {
   const id = useId();
@@ -29,8 +35,9 @@ export function Popover({
 
   return (
     <>
-      <button ref={button} type="button" className={className} aria-label={label} popoverTarget={id}>
+      <button ref={button} type="button" className={className} aria-label={label} data-guide={guide} popoverTarget={id}>
         <Icon name={icon} />
+        {text && <span>{text}</span>}
       </button>
       <div
         ref={menu}
