@@ -19,7 +19,7 @@
 }
 
 .primary:not(:disabled):hover {
-  background: #86f090;
+  background: var(--green-text);
   scale: 1.03;
 }
 

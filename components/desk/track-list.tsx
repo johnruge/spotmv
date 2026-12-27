@@ -227,6 +227,8 @@ const TrackRow = memo(function TrackRow({
       <span className={styles.text}>
         <span className={styles.title}>{track.name}</span>
         <span className={styles.detail}>
+          {arriving && <span className={styles.new}>New</span>}
+          {fixed ? <Icon name="lock" size={13} className={styles.lock} /> : null}
           {track.artists.map((artist, i) => (
             <span key={artist}>
               {i > 0 && ", "}
@@ -244,8 +246,6 @@ const TrackRow = memo(function TrackRow({
         </span>
       </span>
       <span className={styles.album}>{track.album}</span>
-      {arriving && <span className={styles.new}>New</span>}
-      {fixed ? <Icon name="lock" size={15} className={styles.lock} /> : null}
       <span className={styles.time}>{formatTime(track.durationMs)}</span>
     </li>
   );

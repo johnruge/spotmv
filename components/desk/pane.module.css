@@ -12,7 +12,7 @@
   box-shadow: var(--edge);
   backdrop-filter: var(--frost);
   container: pane / inline-size;
-  transition: box-shadow 0.15s ease, background 0.15s ease;
+  transition: box-shadow 0.15s ease;
   animation: appear 0.3s var(--ease) backwards;
 }
 
@@ -37,6 +37,11 @@
 .pane:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: -2px;
+}
+
+/* Only seen in high contrast mode, which removes shadows. */
+.pane[data-over] {
+  outline: 2px solid transparent;
 }
 
 /* The colour of its cover stays, under a wash of green. */
@@ -153,12 +158,25 @@
     --art: 4rem;
     --name: 1.25rem;
   }
+
+  /* Kept above the name, which sits higher beside a small cover. */
+  [data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
+    top: 0.25rem;
+    padding: 0.125rem 0.75rem;
+    font-size: 0.75rem;
+  }
 }
 
 @container pane (max-width: 17rem) {
   .header {
     --art: 4rem;
     --name: 1.25rem;
+  }
+
+  [data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
+    top: 0.25rem;
+    padding: 0.125rem 0.75rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -223,6 +241,9 @@
 .columns {
   display: flex;
   gap: 0.625rem;
+  /* Leaves room for a scrollbar, as the songs do, so the two line up. */
+  overflow: hidden;
+  scrollbar-gutter: stable;
   margin: 0 0.5rem;
   padding: 0 0.625rem 0.375rem 0.5rem;
   border-bottom: 1px solid var(--line);
@@ -288,7 +309,7 @@
 }
 
 .artist:hover {
-  background: rgb(255 255 255 / 0.2);
+  background: rgb(255 255 255 / 0.17);
 }
 
 .artist b {
@@ -301,6 +322,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   /* Songs fade out at the foot instead of being cut off. */
   mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
@@ -382,6 +404,10 @@
   white-space: pre;
 }
 
+.selection button:focus-visible {
+  outline-color: var(--ink);
+}
+
 .selection button:hover {
   background: rgb(0 0 0 / 0.1);
 }
@@ -444,10 +470,15 @@
 }
 
 /* The name matters more than the picture. */
-@container pane (max-width: 17rem) {
-  .columns,
+@container pane (max-width: 19rem) {
   .length,
   .header .art {
+    display: none;
+  }
+}
+
+@container pane (max-width: 17rem) {
+  .columns {
     display: none;
   }
 }

@@ -258,7 +258,7 @@ export function Pane(props: PaneProps) {
       )}
 
       {drag && drag.payload.kind !== "playlist" && (
-        <p className={styles.promise} data-top={!drag.up || undefined}>
+        <p className={styles.promise} data-top={!drag.up || drag.payload.tracks.length === 1 || undefined}>
           {drag.refusal ??
             `${drag.copy ? "Copy" : "Move"} ${songs(drag.payload.tracks.length)} here`}
           {!drag.refusal && !drag.copy && <small>Hold Alt or ⌥ to copy instead</small>}

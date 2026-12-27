@@ -27,14 +27,21 @@
   outline-offset: -2px;
 }
 
+/* A little paler than the usual green, which is hard to read this small. */
 .row[aria-pressed="true"] b {
-  color: var(--green);
+  color: var(--green-text);
 }
 
 @media (hover: hover) {
-  .row[aria-pressed="true"]:hover b {
+  .row[aria-pressed="true"]:not([data-over="ready"]):hover b {
     color: #b9f7be;
   }
+}
+
+/* Only seen in high contrast mode, which removes backgrounds. */
+.row[data-over] {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 
 .row[data-over="ready"] {
@@ -82,7 +89,7 @@
 
 .change {
   flex: none;
-  color: var(--green);
+  color: var(--green-text);
   font-size: 0.8125rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -90,7 +97,13 @@
 }
 
 .change[data-less] {
-  color: var(--amber);
+  color: #ffc880;
+}
+
+@media (hover: hover) {
+  .row:not([data-over="ready"]):hover .change {
+    color: var(--text);
+  }
 }
 
 @keyframes pop {

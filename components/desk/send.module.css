@@ -35,6 +35,11 @@
   color: var(--ink);
 }
 
+/* Only seen in high contrast mode, which removes backgrounds. */
+.modes button[aria-pressed="true"]:not(:focus-visible) {
+  outline: 1px solid transparent;
+}
+
 .search {
   margin: 0 1rem 0.5rem;
 }

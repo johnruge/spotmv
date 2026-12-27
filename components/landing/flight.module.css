@@ -154,6 +154,10 @@
   animation: swim 7s infinite both;
 }
 
+.fish small {
+  color: var(--text);
+}
+
 .pointer {
   position: absolute;
   top: 1.75rem;

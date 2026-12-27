@@ -6,7 +6,7 @@
   padding: 0 0.875rem;
   border-radius: 2rem;
   background: var(--control);
-  box-shadow: var(--edge), inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  box-shadow: var(--edge), inset 0 0 0 1px rgb(255 255 255 / 0.42);
   color: var(--quiet);
   transition: background 0.15s ease;
 }
@@ -27,6 +27,7 @@
 }
 
 .field input {
+  text-overflow: ellipsis;
   flex: 1;
   align-self: stretch;
   min-width: 0;
@@ -38,7 +39,6 @@
 
 .field input::placeholder {
   color: var(--quiet);
-  text-overflow: ellipsis;
 }
 
 /* The browser draws this in blue. */

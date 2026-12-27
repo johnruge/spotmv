@@ -64,9 +64,12 @@
   cursor: default;
 }
 
-.row[aria-disabled="true"] .cover,
-.row[aria-disabled="true"] .title {
+.row[aria-disabled="true"] .cover {
   opacity: 0.55;
+}
+
+.row[aria-disabled="true"] .title {
+  color: var(--quiet);
 }
 
 .list:focus-visible .row[data-current] {
@@ -108,7 +111,6 @@
 
 @media (hover: hover) {
   .artist:hover {
-    color: var(--text);
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
@@ -123,15 +125,14 @@
 }
 
 .new {
-  flex: none;
-  color: var(--green);
-  font-size: 0.8125rem;
+  margin-right: 0.375rem;
+  color: var(--green-text);
   font-weight: 600;
 }
 
 .lock {
-  flex: none;
-  color: var(--quiet);
+  margin-right: 0.375rem;
+  vertical-align: -0.125em;
 }
 
 .time {
@@ -148,6 +149,7 @@
     flex: none;
     width: 1.5rem;
     color: var(--quiet);
+    font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
