@@ -19,7 +19,7 @@ import { Send, type Parcel } from "./send";
 import { Toolbar, type Density, type Grouping } from "./toolbar";
 import { Tray } from "./tray";
 import { useFocusHome } from "./use-focus-home";
-import { useDesk, type DeskState, type Notice } from "./use-desk";
+import { useDesk, type DeskState, type Notice, type Permission } from "./use-desk";
 import { changesCount, describe, reason } from "./words";
 
 const HELP_ID = "song-list-help";
@@ -29,6 +29,8 @@ interface Props {
   readonly service: MusicService;
   /** Where saves are kept, to go back to. */
   readonly history: HistoryStore;
+  /** Whether changes are allowed yet, and how to ask. Left out where they always are. */
+  readonly permission?: Permission;
   /** The playlists to start with. Null leaves a place empty. Without it, the first few open. */
   readonly initialOpen?: Slots;
   /** An artist worth searching for, to show how it works. */
@@ -38,8 +40,8 @@ interface Props {
 }
 
 /** The whole editing screen. It works with any MusicService. */
-export function Desk({ service, history, initialOpen, suggestion, children }: Props) {
-  const desk = useDesk(service, history);
+export function Desk({ service, history, permission, initialOpen, suggestion, children }: Props) {
+  const desk = useDesk(service, history, permission ?? null);
   const [chosen, setSlots] = useState<Slots | null>(initialOpen ?? null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const { library, projection, stage, say } = desk;

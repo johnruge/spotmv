@@ -12,8 +12,9 @@ import {
   type ReadList,
 } from "@/lib/music/apply";
 import { planReturn, withSave, type HistoryStore, type Save } from "@/lib/music/history";
+import type { Pending } from "@/lib/music/pending";
 import { LIKED_SONGS, MusicError, type MusicService } from "@/lib/music/service";
-import { project, sameTracks, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
+import { listsIn, project, sameTracks, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
 import { changesCount, describe, formatMoment, songs } from "./words";
 
 /** What the app is doing with the user's playlists right now. */
@@ -45,6 +46,15 @@ export type LibraryState =
   | { readonly status: "failed"; readonly error: MusicError }
   | ({ readonly status: "ready" } & Library);
 
+/** Asking to edit means leaving the page. This is how waiting changes get across. */
+export interface Permission {
+  readonly granted: boolean;
+  /** Changes that were waiting when the user left to be asked. */
+  readonly pending: Pending | null;
+  /** Leaves the page. Nothing after this runs. */
+  ask(pending: Pending | null): void;
+}
+
 const IDLE: Run = { status: "idle" };
 const EMPTY: Projection = { lists: new Map(), steps: [] };
 
@@ -52,7 +62,7 @@ const EMPTY: Projection = { lists: new Map(), steps: [] };
  * The user's library, the changes waiting to be saved, and what was saved.
  * Nothing here writes until `save` or `undo` is called.
  */
-export function useDesk(service: MusicService, store: HistoryStore) {
+export function useDesk(service: MusicService, store: HistoryStore, permission: Permission | null) {
   const [library, setLibrary] = useState<LibraryState>({ status: "loading" });
   const [changes, setChanges] = useState<readonly StagedChange[]>([]);
   const [history, setHistory] = useState<readonly Backup[]>([]);
@@ -60,11 +70,35 @@ export function useDesk(service: MusicService, store: HistoryStore) {
   const [run, setRun] = useState<Run>(IDLE);
   const [notice, setNotice] = useState<Notice | null>(null);
   const nextId = useRef(1);
+  /** Whether to carry on with a save that stopped to ask Spotify. */
+  const [resuming, setResuming] = useState(false);
+  const pending = permission?.pending ?? null;
+
+  const say = useCallback((text: string) => {
+    setNotice({ id: nextId.current++, text });
+  }, []);
 
   useEffect(() => {
     let current = true;
     readLibrary(service).then(
-      (loaded) => current && setLibrary({ status: "ready", ...loaded }),
+      (loaded) => {
+        if (!current) return;
+        setLibrary({ status: "ready", ...loaded });
+        if (!pending) return;
+        const { changes: waiting, seen } = pending;
+        // Another account, or a playlist that's gone.
+        if (Object.keys(seen).some((id) => !loaded.lists.has(id))) {
+          return say("Those playlists aren’t here any more, so the changes were dropped.");
+        }
+        nextId.current = Math.max(0, ...waiting.map(({ id }) => id)) + 1;
+        setChanges(waiting);
+        const isSame = Object.entries(seen).every(
+          ([id, uris]) => loaded.lists.get(id)!.items.map(({ track }) => track.uri).join() === uris.join(),
+        );
+        if (!permission?.granted) say("Nothing was changed. Your changes are still waiting.");
+        else if (isSame) setResuming(true);
+        else say("A playlist was edited in the meantime. Review your changes again.");
+      },
       (error) =>
         current &&
         setLibrary({
@@ -75,7 +109,7 @@ export function useDesk(service: MusicService, store: HistoryStore) {
     return () => {
       current = false;
     };
-  }, [service]);
+  }, [service, pending, permission?.granted, say]);
 
   useEffect(() => {
     let current = true;
@@ -100,10 +134,6 @@ export function useDesk(service: MusicService, store: HistoryStore) {
       (library.status === "ready" && library.playlists.find((p) => p.id === id)?.name) || "a playlist",
     [library],
   );
-
-  const say = useCallback((text: string) => {
-    setNotice({ id: nextId.current++, text });
-  }, []);
 
   /** Adds a change to the ones waiting. False if it wouldn't do anything. */
   const stage = useCallback(
@@ -199,6 +229,15 @@ export function useDesk(service: MusicService, store: HistoryStore) {
   /** Sends the waiting changes. Resolves to whether everything was saved. */
   const save = useCallback(async (): Promise<boolean> => {
     if (library.status !== "ready") return false;
+    if (permission && !permission.granted) {
+      const ids = new Set([
+        ...projection.steps.flatMap(({ change }) => listsIn(change)),
+        ...projection.steps.flatMap(({ plan }) => plan.writes.map(({ listId }) => listId)),
+      ]);
+      const uris = (id: string) => library.lists.get(id)!.items.map(({ track }) => track.uri);
+      permission.ask({ changes, seen: Object.fromEntries([...ids].map((id) => [id, uris(id)])) });
+      return false;
+    }
     setRun({ status: "working", undoing: false, done: 0, total: 0 });
     const active = projection.steps.filter(({ plan }) => plan.writes.length > 0);
     const record = recorder(active.map((step) => describe(step, nameOf)));
@@ -221,7 +260,17 @@ export function useDesk(service: MusicService, store: HistoryStore) {
         return true;
       }
     }
-  }, [library, projection, service, nameOf, recorder, onProgress, refresh, reportOutdated, say]);
+  }, [library, projection, changes, permission, service, nameOf, recorder, onProgress, refresh, reportOutdated, say]);
+
+  // Back from Spotify, which agreed, with everything as it was reviewed.
+  useEffect(() => {
+    if (!resuming) return;
+    const timer = setTimeout(() => {
+      setResuming(false);
+      void save();
+    });
+    return () => clearTimeout(timer);
+  }, [resuming, save]);
 
   /** Restores a backup, and says what the user ends up with. */
   const putBack = useCallback(
@@ -255,6 +304,7 @@ export function useDesk(service: MusicService, store: HistoryStore) {
   const goBack = useCallback(
     async (save: Save) => {
       if (library.status !== "ready" || changes.length > 0) return;
+      if (permission && !permission.granted) return permission.ask(null);
       const { changed, writes } = planReturn(saves, save.id, library.lists);
       setRun({ status: "working", undoing: true, done: 0, total: 0 });
       const record = recorder([`Went back to before ${formatMoment(save.at)}`]);
@@ -268,7 +318,7 @@ export function useDesk(service: MusicService, store: HistoryStore) {
       setRun(IDLE);
       say(`Back to before ${formatMoment(save.at)}.`);
     },
-    [library, changes, saves, service, recorder, onProgress, refresh, reportOutdated, say],
+    [library, changes, saves, permission, service, recorder, onProgress, refresh, reportOutdated, say],
   );
 
   /** Saves that touched the same lists can't be undone once one of them couldn't be. */
@@ -329,6 +379,8 @@ export function useDesk(service: MusicService, store: HistoryStore) {
     run,
     notice,
     canUndo: history.length > 0,
+    /** Whether Spotify will ask before the next save. */
+    willAsk: permission !== null && !permission.granted,
     saves,
     goBack,
     nameOf,
