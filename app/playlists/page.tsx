@@ -5,7 +5,7 @@ import { reason } from "@/components/desk/words";
 import { Brand } from "@/components/ui/brand";
 import buttons from "@/components/ui/button.module.css";
 import { clientId, localOrigin } from "@/lib/spotify/config";
-import { connectionFor } from "@/lib/spotify/connection";
+import { canEdit, connectionFor } from "@/lib/spotify/connection";
 import { SESSION_COOKIE } from "@/lib/spotify/routes";
 import { MusicError, type MusicErrorCode } from "@/lib/music/service";
 import { Playlists } from "./playlists";
@@ -22,7 +22,7 @@ export default async function PlaylistsPage({ searchParams }: PageProps<"/playli
   // Spotify only sends people back to the number, not the name.
   if (/^localhost(:\d+)?$/.test(host)) redirect(`http://${host.replace("localhost", "127.0.0.1")}/playlists`);
   if (!localOrigin(await headers())) notFound();
-  if (connectionFor((await cookies()).get(SESSION_COOKIE)?.value)) return <Playlists />;
+  if (connectionFor((await cookies()).get(SESSION_COOKIE)?.value)) return <Playlists canEdit={canEdit()} />;
 
   const { problem } = await searchParams;
   const code = PROBLEMS.find((known) => known === problem);
@@ -31,8 +31,8 @@ export default async function PlaylistsPage({ searchParams }: PageProps<"/playli
       <Brand />
       <h1>Connect your Spotify</h1>
       <p>
-        Your sign-in is encrypted and stays on this computer. Nothing in your playlists
-        changes until you review it and apply it.
+        Your sign-in is encrypted and stays on this computer. spotmv can only
+        look at your playlists until you apply a change. Then Spotify asks if it may edit them.
       </p>
       {code && (
         <p role="alert" className={styles.problem}>

@@ -29,7 +29,22 @@ test("connecting, moving an artist for real, going back and disconnecting", asyn
   await page.keyboard.type("short");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Review" }).click();
+  // So far it may only look, so applying goes to Spotify to ask. This stops the browser on its way there.
+  const asked = page.waitForRequest((request) => request.url().startsWith("https://accounts.spotify.com/"));
   await page.getByRole("button", { name: "Apply changes" }).click();
+  const { searchParams } = new URL((await asked).url());
+  expect(searchParams.get("scope")).toContain("playlist-modify-private");
+
+  // Saying no changes nothing, and the changes are still there.
+  await page.goto(`${MINE}/callback?error=access_denied&state=${searchParams.get("state")}`);
+  await expect(page.getByRole("status")).toContainText("still waiting");
+  await expect(page.getByRole("region", { name: "Long drive" })).toContainText("65 songs");
+
+  const again = page.waitForRequest((request) => request.url().startsWith("https://accounts.spotify.com/"));
+  await page.getByRole("button", { name: "Review" }).click();
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  const state = new URL((await again).url()).searchParams.get("state");
+  await page.goto(`${MINE}/callback?code=edit&state=${state}`);
   await expect(page.getByRole("status")).toContainText("Saved");
 
   // What Spotify has now, not just what the page shows.

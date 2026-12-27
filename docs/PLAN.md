@@ -106,12 +106,15 @@ steps that happen outside the code.
 - [x] **10 Version history.** Every save is kept in an encrypted local file for
   30 days, so any of them can be gone back to, even after a restart. Going back is a save too, so it can
   be undone. (needs 09)
-- [ ] **11 Set-up guide.** A page on the website and a section in the README:
+- [x] **11 Ask to edit at Apply.** Connecting only lets spotmv look. The first
+  time a change is applied, Spotify asks to allow editing, and the reviewed
+  changes are then made. (needs 10)
+- [ ] **12 Set-up guide.** A page on the website and a section in the README:
   how to run it with your own Spotify app, and what Spotify limits. (needs 10)
 
 ### Stage 3: finish the demo
 
-- [ ] **12 Guided demo.** A pointer that shows what can be dragged and where, then
+- [ ] **13 Guided demo.** A pointer that shows what can be dragged and where, then
   gets out of the way. Agree on what it shows first. (needs 08f)
 
 ### Later, not planned yet

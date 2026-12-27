@@ -142,8 +142,10 @@ function Changes({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onCl
 
       <footer className={styles.footer}>
         <p>
-          {changesCount(steps.length)} to {playlists(changed.length)}. You can go back afterwards, from
-          History.
+          {changesCount(steps.length)} to {playlists(changed.length)}.{" "}
+          {desk.willAsk
+            ? "Spotify will ask if spotmv may edit your playlists, then they’re made."
+            : "You can go back afterwards, from History."}
         </p>
         <button
           type="button"

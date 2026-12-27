@@ -22,6 +22,7 @@ const playlists = new Map(
     { id: "theirs", name: "Someone else’s", owner: "them", items: songs(300, 310) },
   ].map((p) => [p.id, { ...p, version: 1 }]),
 );
+let canEdit = false;
 let liked = songs(400, 460);
 
 const describe = ({ id, name, owner, items, version }) => ({
@@ -34,6 +35,7 @@ const page = (all, query, limit) => {
 };
 
 function api(method, path, query, body) {
+  if (method !== "GET" && !canEdit) return json({}, 403);
   if (path === "/me") return json({ id: ME });
   if (path === "/me/playlists") return page([...playlists.values()].map(describe), query, 50);
   if (path === "/me/tracks") {
@@ -67,7 +69,10 @@ globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
   if (url.href === "https://accounts.spotify.com/api/token") {
     const [access, refresh] = [crypto.randomUUID(), crypto.randomUUID()];
-    return json({ access_token: access, refresh_token: refresh, expires_in: 3600 });
+    // The code stands for what the user agreed to.
+    if (init.body.get("code") === "edit") canEdit = true;
+    const scope = canEdit ? "playlist-modify-public playlist-modify-private user-library-modify" : "";
+    return json({ access_token: access, refresh_token: refresh, expires_in: 3600, scope });
   }
   if (url.origin !== "https://api.spotify.com") throw new Error("Tests may not leave this computer");
   const body = init.body ? JSON.parse(init.body) : undefined;

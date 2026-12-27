@@ -34,6 +34,11 @@ export function connectionFor(sessionId: string | undefined): SpotifyMusicServic
   return (state.service ??= new SpotifyMusicService(createRequest(getToken), session.userId));
 }
 
+/** Whether Spotify has agreed to changes. Only means something for a connected user. */
+export function canEdit(): boolean {
+  return state.session?.canEdit ?? false;
+}
+
 /** Finishes signing in. Returns the new session's id. */
 export async function connect(redirectUri: string, code: string, verifier: string): Promise<string> {
   const tokens = await exchangeCode(clientId()!, redirectUri, code, verifier);
@@ -71,7 +76,7 @@ async function getToken(rejected?: string): Promise<string> {
 
 async function refresh(session: Session): Promise<Session> {
   try {
-    const next = { ...session, ...(await refreshTokens(clientId()!, session.refreshToken)) };
+    const next = { ...session, ...(await refreshTokens(clientId()!, session)) };
     // Disconnected while this was on its way.
     if (state.session?.id !== session.id) throw new MusicError("signed_out", "Not signed in");
     save(next);
