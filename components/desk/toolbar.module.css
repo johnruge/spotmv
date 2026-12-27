@@ -1,0 +1,58 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toolbar > :last-child:not(.button) {
+  margin-left: auto;
+}
+
+.button,
+.views {
+  border-radius: 1.25rem;
+  background: var(--glass);
+  box-shadow: var(--edge);
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--quiet);
+}
+
+.button:hover,
+.button[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.button:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+
+.views {
+  display: flex;
+  height: 2.5rem;
+  padding: 0.1875rem;
+}
+
+.views button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  border-radius: 1.0625rem;
+  color: rgb(255 255 255 / 0.5);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.views button:hover {
+  color: var(--text);
+}
+
+.views button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.17);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  color: var(--green-bright);
+}

@@ -1,0 +1,22 @@
+.demo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow: var(--edge);
+}
+
+.button:hover {
+  background: rgb(255 255 255 / 0.15);
+  color: var(--text);
+}

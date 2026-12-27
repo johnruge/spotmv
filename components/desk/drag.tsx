@@ -1,0 +1,473 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import { createPortal, flushSync } from "react-dom";
+import { Cover } from "@/components/ui/cover";
+import type { Track } from "@/lib/music/service";
+import styles from "./drag.module.css";
+import { Swarm, type Point } from "./swarm";
+
+/** What is being dragged. */
+export type Payload =
+  | {
+      readonly kind: "tracks";
+      readonly from: string;
+      readonly tracks: readonly Track[];
+      /** A search result has no one place to move from, so it can only be copied. */
+      readonly copyOnly?: boolean;
+    }
+  | { readonly kind: "artist"; readonly artist: string; readonly tracks: readonly Track[] }
+  /** A whole playlist, to open somewhere. Its songs don't move. */
+  | { readonly kind: "playlist"; readonly id: string; readonly name: string; readonly albums: readonly string[] };
+
+/** Where it would land: a list for songs, a place on the desk for a playlist. */
+export type Target =
+  | { readonly kind: "list"; readonly id: string }
+  | { readonly kind: "slot"; readonly index: number };
+
+export interface Drag {
+  readonly payload: Payload;
+  readonly copy: boolean;
+  readonly target: Target | null;
+  /** Why it can't be dropped there, or null if it can. */
+  readonly refusal: string | null;
+}
+
+interface DragHandlers {
+  /** Why this can't be dropped there. Null means it can. */
+  check(payload: Payload, target: Target): string | null;
+  /** Returns false if nothing came of it, and the songs swim home. */
+  drop(payload: Payload, target: Target, copy: boolean): boolean;
+}
+
+/** Starts a drag once the pointer has moved far enough, or after a long press on a touch screen. */
+type Begin = (event: ReactPointerEvent, payload: () => Payload | null) => void;
+
+const DragContext = createContext<Drag | null>(null);
+const BeginContext = createContext<Begin>(() => {});
+
+export const useDrag = () => useContext(DragContext);
+export const useBeginDrag = () => useContext(BeginContext);
+
+/** How long a song takes to land, and how far behind it the next one is. */
+export const LANDING_MS = 400;
+export const LANDING_STAGGER_MS = 45;
+
+const MAX_CARDS = 9;
+const MOUSE_SLOP = 5;
+const TOUCH_SLOP = 10;
+const LONG_PRESS_MS = 260;
+
+interface Flight {
+  readonly key: number;
+  readonly cards: readonly Card[];
+  readonly total: number;
+}
+
+interface Card {
+  readonly key: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly album: string;
+  readonly origin: Point;
+}
+
+export function DragProvider({ check, drop, children }: DragHandlers & { children: ReactNode }) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const pointer = useRef<Point>({ x: 0, y: 0 });
+  const swarm = useRef<Swarm | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const flights = useRef(0);
+
+  // The latest handlers, for listeners that outlive a render.
+  const handlers = useRef<DragHandlers>({ check, drop });
+  useLayoutEffect(() => {
+    handlers.current = { check, drop };
+  });
+
+  // Moves the cards on every frame, without going through React.
+  useLayoutEffect(() => {
+    if (!flight || !layer.current) return;
+    const cards = cardsIn(layer.current);
+    const school = new Swarm(flight.cards.map(({ origin }) => origin));
+    swarm.current = school;
+    let last = performance.now();
+    let frame = 0;
+    const draw = (now: number) => {
+      school.step(pointer.current, now - last);
+      last = now;
+      cards.forEach((card, i) => {
+        const { x, y, tilt } = school.fish[i]!;
+        card.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg)`;
+      });
+      scrollNearEdge(pointer.current);
+      if (swarm.current === school) frame = requestAnimationFrame(draw);
+    };
+    draw(last);
+    return () => cancelAnimationFrame(frame);
+  }, [flight]);
+
+  useEffect(() => () => stop.current?.(), []);
+
+  const begin = useCallback<Begin>((event, getPayload) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    stop.current?.();
+
+    const touch = event.pointerType === "touch";
+    const source = event.currentTarget as HTMLElement;
+    const { pointerId } = event;
+    const start = { x: event.clientX, y: event.clientY };
+    pointer.current = start;
+    let current: Drag | null = null;
+    let lifted: HTMLElement[] = [];
+    let timer = 0;
+
+    const update = (copyKey: boolean) => {
+      if (!current) return;
+      const { payload } = current;
+      const target = targetAt(pointer.current, payload);
+      const next: Drag = {
+        payload,
+        copy: copyKey || (payload.kind === "tracks" && payload.copyOnly === true),
+        target,
+        refusal: target && handlers.current.check(payload, target),
+      };
+      if (!sameDrag(current, next)) {
+        current = next;
+        setDrag(next);
+      }
+    };
+
+    const lift = () => {
+      const payload = getPayload();
+      if (!payload) return finish();
+      const found = findOrigins(payload, source);
+      lifted = found.lifted;
+      for (const element of lifted) element.toggleAttribute("data-lifted", true);
+      document.documentElement.toggleAttribute("data-dragging", true);
+      window.getSelection()?.removeAllRanges();
+      current = { payload, copy: false, target: null, refusal: null };
+      setDrag(current);
+      setFlight({
+        key: (flights.current += 1),
+        cards: found.cards,
+        total: payload.kind === "playlist" ? 0 : payload.tracks.length,
+      });
+      update(false);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      pointer.current = { x: e.clientX, y: e.clientY };
+      if (current) return update(e.altKey);
+      const distance = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (touch ? distance > TOUCH_SLOP : distance > MOUSE_SLOP) {
+        // On a touch screen, moving before the long press means scrolling.
+        if (touch) finish();
+        else lift();
+      }
+    };
+
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      if (!current) return finish();
+      update(e.altKey);
+      const { payload, target, copy, refusal } = current;
+      swallowNextClick();
+      const origins = swarmOrigins(layer.current);
+      let landed = false;
+      if (target && refusal === null) {
+        // Draw the result now, so the songs can land on the rows they become.
+        flushSync(() => {
+          landed = handlers.current.drop(payload, target, copy);
+        });
+      }
+      finish(landed ? { target: target! } : { origins });
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (!current) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        finish({ origins: swarmOrigins(layer.current) });
+      } else if (e.key === "Alt") {
+        e.preventDefault();
+        update(e.type === "keydown");
+      }
+    };
+
+    const onCancel = () => finish(current ? { origins: swarmOrigins(layer.current) } : undefined);
+    // Without this the page would scroll under a finger that is dragging.
+    const onTouchMove = (e: TouchEvent) => {
+      if (current && e.cancelable) e.preventDefault();
+    };
+    const onContextMenu = (e: Event) => {
+      if (touch) e.preventDefault();
+    };
+
+    const finish = (ending?: Ending) => {
+      clearTimeout(timer);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onCancel);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKey, true);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("contextmenu", onContextMenu);
+      document.documentElement.removeAttribute("data-dragging");
+      for (const element of lifted) element.removeAttribute("data-lifted");
+      stop.current = null;
+      if (!current) return;
+      current = null;
+      setDrag(null);
+      swarm.current = null;
+
+      const key = flights.current;
+      const end = () => setFlight((now) => (now?.key === key ? null : now));
+      if (ending && layer.current) void land(layer.current, ending).then(end);
+      else end();
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onCancel);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("keyup", onKey, true);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("contextmenu", onContextMenu);
+    stop.current = () => finish();
+    if (touch) timer = window.setTimeout(lift, LONG_PRESS_MS);
+  }, []);
+
+  return (
+    <BeginContext value={begin}>
+      <DragContext value={drag}>
+        {children}
+        {flight &&
+          createPortal(
+            <div ref={layer} key={flight.key} className={styles.layer} aria-hidden="true">
+              {flight.cards.map((card, i) => (
+                <DragCard key={card.key} card={card} depth={i} />
+              ))}
+              <Badge drag={drag} total={flight.total} pointer={pointer} />
+            </div>,
+            document.body,
+          )}
+      </DragContext>
+    </BeginContext>
+  );
+}
+
+function DragCard({ card, depth }: { card: Card; depth: number }) {
+  return (
+    <div
+      className={styles.card}
+      data-card={card.key}
+      data-origin-x={card.origin.x}
+      data-origin-y={card.origin.y}
+      style={{ zIndex: MAX_CARDS - depth }}
+    >
+      <Cover album={card.album} />
+      <span className={styles.text}>
+        <b>{card.title}</b>
+        <small>{card.detail}</small>
+      </span>
+    </div>
+  );
+}
+
+/** How many songs there are, and what letting go would do. */
+function Badge({ drag, total, pointer }: { drag: Drag | null; total: number; pointer: { current: Point } }) {
+  const badge = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let frame = 0;
+    const follow = () => {
+      const { x, y } = pointer.current;
+      if (badge.current) badge.current.style.transform = `translate(${x}px, ${y}px)`;
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(frame);
+  }, [pointer]);
+
+  if (!drag || total === 0) return null;
+  return (
+    <div ref={badge} className={styles.badge} data-refused={drag.refusal !== null || undefined}>
+      {drag.copy && drag.refusal === null ? `+${total}` : total}
+    </div>
+  );
+}
+
+/** Songs either land on a target, or swim back to where they were picked up. */
+type Ending = { readonly target: Target } | { readonly origins: readonly Point[] };
+
+async function land(layer: HTMLElement, ending: Ending): Promise<void> {
+  const cards = cardsIn(layer);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  await Promise.allSettled(
+    cards.map((card, i) => {
+      const from = getComputedStyle(card).transform;
+      const home = "origins" in ending;
+      const to = home ? { ...ending.origins[i]!, shrink: false } : landingSpot(ending, card.dataset.card!);
+      const end = `translate(${to.x}px, ${to.y}px) scale(${to.shrink ? 0.2 : 1})`;
+      return card.animate(
+        [
+          { transform: from, opacity: 1 },
+          { transform: end, opacity: to.shrink ? 0.2 : 1, offset: 0.9 },
+          { transform: end, opacity: 0 },
+        ],
+        {
+          duration: home ? 340 : LANDING_MS + 60,
+          delay: home ? 0 : i * LANDING_STAGGER_MS,
+          easing: "cubic-bezier(0.3, 0.9, 0.3, 1)",
+          fill: "both",
+        },
+      ).finished;
+    }),
+  );
+}
+
+/** The row a song became, if it can be seen. Otherwise the middle of whatever took it. */
+function landingSpot({ target }: { target: Target }, uri: string) {
+  if (target.kind === "slot") {
+    const slot = document.querySelector(`[data-slot="${target.index}"]`)?.getBoundingClientRect();
+    return { x: (slot?.left ?? 0) + 16, y: (slot?.top ?? 0) + 16, shrink: false };
+  }
+  // The same list can be in the sidebar and on the desk. Aim for the one under the pointer.
+  const element = document.querySelector<HTMLElement>("[data-landing]");
+  const row = element?.querySelector<HTMLElement>(`[data-uri="${CSS.escape(uri)}"]`);
+  if (row && isVisible(row)) {
+    const { left, top } = row.getBoundingClientRect();
+    return { x: left, y: top, shrink: false };
+  }
+  const box = (element?.querySelector("[data-landing-spot]") ?? element)?.getBoundingClientRect();
+  return box
+    ? { x: box.left + box.width / 2 - 100, y: box.top + box.height / 2 - 24, shrink: true }
+    : { x: 0, y: 0, shrink: true };
+}
+
+/** Lifts the songs off their own rows where those can be seen, and off the source otherwise. */
+function findOrigins(payload: Payload, source: HTMLElement): { cards: Card[]; lifted: HTMLElement[] } {
+  const start = source.getBoundingClientRect();
+  if (payload.kind === "playlist") {
+    const origin = { x: start.left, y: start.top };
+    const card = { key: payload.id, title: payload.name, detail: "Playlist", album: payload.albums[0] ?? payload.name, origin };
+    return { cards: [card], lifted: [] };
+  }
+
+  const wanted = new Set(payload.tracks.map(({ uri }) => uri));
+  const scope: ParentNode =
+    (payload.kind === "tracks" && source.closest("[data-list-rows]")) || document;
+  const lifted = [...scope.querySelectorAll<HTMLElement>("[data-uri]")].filter((row) =>
+    wanted.has(row.dataset.uri!),
+  );
+  const places = new Map<string, Point>();
+  for (const row of lifted) {
+    const uri = row.dataset.uri!;
+    if (places.has(uri) || !isVisible(row)) continue;
+    const { left, top } = row.getBoundingClientRect();
+    places.set(uri, { x: left, y: top });
+  }
+
+  // The song under the pointer leads, then the ones that can be seen leaving.
+  const held = source.dataset.uri;
+  const rank = ({ uri }: Track) => (uri === held ? 0 : places.has(uri) ? 1 : 2);
+  const few = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : MAX_CARDS;
+  const cards = payload.tracks
+    .toSorted((a, b) => rank(a) - rank(b))
+    .slice(0, few)
+    .map((track) => ({
+      key: track.uri,
+      title: track.name,
+      detail: track.artists.join(", "),
+      album: track.album,
+      origin: places.get(track.uri) ?? { x: start.left, y: start.top },
+    }));
+  return { cards, lifted };
+}
+
+function targetAt({ x, y }: Point, payload: Payload): Target | null {
+  const under = document.elementFromPoint(x, y);
+  for (const element of document.querySelectorAll("[data-landing]")) {
+    element.removeAttribute("data-landing");
+  }
+  if (payload.kind === "playlist") {
+    const slot = under?.closest<HTMLElement>("[data-slot]");
+    return slot ? { kind: "slot", index: Number(slot.dataset.slot) } : null;
+  }
+  const list = under?.closest<HTMLElement>("[data-drop-list]");
+  if (!list) return null;
+  list.toggleAttribute("data-landing", true);
+  return { kind: "list", id: list.dataset.dropList! };
+}
+
+function sameDrag(a: Drag, b: Drag): boolean {
+  const place = ({ target }: Drag) =>
+    target && (target.kind === "list" ? `list ${target.id}` : `slot ${target.index}`);
+  return a.copy === b.copy && a.refusal === b.refusal && place(a) === place(b);
+}
+
+function cardsIn(layer: HTMLElement): HTMLElement[] {
+  return [...layer.querySelectorAll<HTMLElement>("[data-card]")];
+}
+
+function swarmOrigins(layer: HTMLElement | null): Point[] {
+  return layer
+    ? cardsIn(layer).map(({ dataset }) => ({ x: Number(dataset.originX), y: Number(dataset.originY) }))
+    : [];
+}
+
+function isVisible(element: HTMLElement): boolean {
+  const { left, top, bottom } = element.getBoundingClientRect();
+  const box = element.closest("[data-scroller]")?.getBoundingClientRect();
+  return (
+    top >= Math.max(box?.top ?? 0, 0) - 8 &&
+    bottom <= Math.min(box?.bottom ?? Infinity, window.innerHeight) + 8 &&
+    left >= 0 &&
+    left < window.innerWidth
+  );
+}
+
+const EDGE = 56;
+
+/** Scrolls a list, or the desk on a small screen, when the pointer waits near its edge. */
+function scrollNearEdge({ x, y }: Point): void {
+  let element = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-scroller]");
+  while (element) {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    element.scrollBy(push(x, left, right), push(y, top, bottom));
+    element = element.parentElement?.closest<HTMLElement>("[data-scroller]");
+  }
+}
+
+function push(at: number, start: number, end: number): number {
+  if (at < start + EDGE) return -Math.ceil((start + EDGE - at) / 6);
+  if (at > end - EDGE) return Math.ceil((at - end + EDGE) / 6);
+  return 0;
+}
+
+/** Letting go also clicks whatever is under the pointer, which isn't what anyone means. */
+function swallowNextClick(): void {
+  const swallow = (e: MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  window.addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener("click", swallow, true), 0);
+}
