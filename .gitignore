@@ -1,5 +1,7 @@
 .env
 .DS_Store
+# Your sign-in, when running with your own Spotify.
+.spotmv/
 .env.*
 !.env.example
 node_modules/
