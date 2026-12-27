@@ -42,6 +42,15 @@ export const SORTS: readonly { key: SortKey; descending: boolean; label: string 
   { key: "added", descending: false, label: "Date added, oldest first" },
 ];
 
+const SORTED_BY: Record<SortKey, string> = {
+  duration: "length",
+  title: "title",
+  artist: "artist",
+  album: "album",
+  released: "release date",
+  added: "date added",
+};
+
 export function sortLabel(key: SortKey, descending: boolean): string {
   return SORTS.find((sort) => sort.key === key && sort.descending === descending)?.label ?? `${key === "title" ? "Title" : "Album"}, Z to A`;
 }
@@ -69,6 +78,7 @@ export function describe({ change, plan, songs: count }: Step, nameOf: (id: stri
 /** The same in as little room as possible, for the bar at the bottom. */
 export function describeBriefly(step: Step, nameOf: (id: string) => string): string {
   const { change, songs: count } = step;
+  if (change.kind === "sort") return `Sort ${nameOf(change.listId)} by ${SORTED_BY[change.key]}`;
   if (!("to" in change)) return describe(step, nameOf);
   const copy = change.kind === "copy" || (change.kind === "collect" && change.copy);
   return `${copy ? "Copy" : "Move"} ${songs(count)} to ${nameOf(change.to)}`;
