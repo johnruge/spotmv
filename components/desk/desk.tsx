@@ -314,6 +314,7 @@ function Surface({
           saves={desk.saves}
           lists={saved}
           waiting={changes.length > 0}
+          stale={desk.stale}
           onGoBack={(save) => {
             setLookingBack(false);
             void desk.goBack(save);

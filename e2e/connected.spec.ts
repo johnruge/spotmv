@@ -40,11 +40,18 @@ test("connecting, moving an artist for real, going back and disconnecting", asyn
   await expect(page.getByRole("status")).toContainText("still waiting");
   await expect(page.getByRole("region", { name: "Long drive" })).toContainText("65 songs");
 
-  const again = page.waitForRequest((request) => request.url().startsWith("https://accounts.spotify.com/"));
-  await page.getByRole("button", { name: "Review" }).click();
-  await page.getByRole("button", { name: "Apply changes" }).click();
-  const state = new URL((await again).url()).searchParams.get("state");
-  await page.goto(`${MINE}/callback?code=edit&state=${state}`);
+  const askAgain = async () => {
+    const leaving = page.waitForRequest((request) => request.url().startsWith("https://accounts.spotify.com/"));
+    await page.getByRole("button", { name: "Review" }).click();
+    await page.getByRole("button", { name: "Apply changes" }).click();
+    return new URL((await leaving).url()).searchParams.get("state");
+  };
+  // A yes to some other request, such as one from another tab, isn't a yes to this one.
+  await askAgain();
+  await page.goto(`${MINE}/playlists?agreed=00000000-0000-0000-0000-000000000000`);
+  await expect(page.getByRole("status")).toContainText("still waiting");
+
+  await page.goto(`${MINE}/callback?code=edit&state=${await askAgain()}`);
   await expect(page.getByRole("status")).toContainText("Saved");
 
   // What Spotify has now, not just what the page shows.

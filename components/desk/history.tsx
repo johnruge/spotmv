@@ -13,6 +13,7 @@ export function History({
   saves,
   lists,
   waiting,
+  stale,
   onGoBack,
   onClose,
 }: {
@@ -20,6 +21,8 @@ export function History({
   lists: Lists;
   /** Whether changes are waiting, which going back would make no sense of. */
   waiting: boolean;
+  /** Whether the playlists couldn't be read again, so going back can't be worked out. */
+  stale: boolean;
   onGoBack(save: Save): void;
   onClose(): void;
 }) {
@@ -38,6 +41,7 @@ export function History({
         <p className={styles.empty}>Each time you apply changes, it’s kept here for 30 days so you can go back.</p>
       ) : (
         <div className={review.content}>
+          {stale && <p className={styles.note}>Your playlists couldn’t be read again. Reload the page before going back.</p>}
           {waiting && <p className={styles.note}>Apply or discard your waiting changes before going back.</p>}
           <ol className={styles.saves}>
             {saves.map((save) => (
@@ -53,7 +57,7 @@ export function History({
                 <button
                   type="button"
                   className={buttons.quiet}
-                  disabled={waiting}
+                  disabled={waiting || stale}
                   aria-label={`Go back to before: ${save.what[0] ?? "this save"}`}
                   onClick={() => setPicked(save)}
                 >

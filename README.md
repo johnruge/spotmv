@@ -42,6 +42,7 @@ key is in `~/.config/spotmv/`. The app only answers to your own computer.
 **History** can go back to before any save from the last 30 days, even after a
 restart. Older ones are deleted, because Spotify doesn't let apps keep its data for
 good. Disconnecting deletes the sign-in and the history.
+If the sign-in ended by itself, delete `.spotmv/` to clear the history sooner.
 
 Try it on a playlist you don't mind losing first. Spotify also limits how much
 an app can read in a day. If you reach it, spotmv stops and says when to come back.

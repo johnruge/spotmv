@@ -22,9 +22,11 @@ export default async function PlaylistsPage({ searchParams }: PageProps<"/playli
   // Spotify only sends people back to the number, not the name.
   if (/^localhost(:\d+)?$/.test(host)) redirect(`http://${host.replace("localhost", "127.0.0.1")}/playlists`);
   if (!localOrigin(await headers())) notFound();
-  if (connectionFor((await cookies()).get(SESSION_COOKIE)?.value)) return <Playlists canEdit={canEdit()} />;
+  const { problem, agreed } = await searchParams;
+  if (connectionFor((await cookies()).get(SESSION_COOKIE)?.value)) {
+    return <Playlists canEdit={canEdit()} agreedTo={typeof agreed === "string" ? agreed : null} />;
+  }
 
-  const { problem } = await searchParams;
   const code = PROBLEMS.find((known) => known === problem);
   return (
     <main className={styles.page}>
