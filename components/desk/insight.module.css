@@ -1,0 +1,118 @@
+.note {
+  padding-bottom: 1rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.part {
+  padding-bottom: 1rem;
+}
+
+.part header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.part h3,
+.bars h3 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.part h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.part h3 small {
+  margin-left: 0.25rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 450;
+  white-space: nowrap;
+}
+
+.part header button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.part ul {
+  max-height: 11rem;
+  overflow: auto;
+}
+
+.part li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+}
+
+.part li > span {
+  min-width: 0;
+}
+
+.part li b,
+.part li small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part li b {
+  font-weight: 550;
+}
+
+.part li small {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.bars {
+  padding: 0.875rem 0 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.bars dl {
+  margin: 0.5rem 0 0;
+}
+
+.bars dl > div {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.bars dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bars dd {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  /* Room for the number after the longest bar. */
+  padding-right: 2.5rem;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars dd span {
+  flex: none;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--green);
+}

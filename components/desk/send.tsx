@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
-import { albumsOf, Mosaic } from "@/components/ui/cover";
-import { SearchField } from "@/components/ui/search-field";
 import { Sheet } from "@/components/ui/sheet";
-import { matcher } from "@/lib/music/search";
-import { LIKED_SONGS, type Playlist } from "@/lib/music/service";
+import type { Playlist } from "@/lib/music/service";
 import type { Change, Lists } from "@/lib/music/staging";
+import { PlaylistPicker } from "./playlist-picker";
 import styles from "./send.module.css";
 import { songs } from "./words";
 
@@ -34,14 +32,10 @@ export function Send({
   onClose(): void;
 }) {
   const [copy, setCopy] = useState(parcel.copy);
-  const [query, setQuery] = useState("");
-  const places = useMemo(() => {
-    const matches = matcher(query);
-    return playlists.filter(
-      ({ id, owned, name }) =>
-        owned && !(parcel.kind === "tracks" && parcel.from === id) && (!matches || matches(name)),
-    );
-  }, [playlists, parcel, query]);
+  const places = useMemo(
+    () => playlists.filter(({ id, owned }) => owned && !(parcel.kind === "tracks" && parcel.from === id)),
+    [playlists, parcel],
+  );
 
   const what =
     parcel.kind === "artist"
@@ -68,33 +62,7 @@ export function Send({
           </div>
         )}
       </header>
-      <form
-        className={styles.search}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (places[0]) choose(places[0].id);
-        }}
-      >
-        <SearchField
-          label="Find a playlist"
-          placeholder="Choose a playlist"
-          data-first-focus
-          value={query}
-          onChange={setQuery}
-        />
-      </form>
-      <ul className={styles.places} aria-label="Playlists">
-        {places.map(({ id, name }) => (
-          <li key={id}>
-            <button type="button" onClick={() => choose(id)}>
-              <Mosaic albums={albumsOf(lists.get(id)?.items ?? [])} liked={id === LIKED_SONGS} />
-              <b>{name}</b>
-              <small>{lists.get(id)?.items.length ?? 0}</small>
-            </button>
-          </li>
-        ))}
-        {places.length === 0 && <li className={styles.none}>No playlist by that name.</li>}
-      </ul>
+      <PlaylistPicker playlists={places} lists={lists} onPick={choose} />
     </Sheet>
   );
 }

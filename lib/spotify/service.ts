@@ -6,6 +6,7 @@ import {
   type Playlist,
   type PlaylistItem,
   type Track,
+  UNAVAILABLE_URI,
 } from "@/lib/music/service";
 import type { SpotifyRequest } from "./request";
 
@@ -18,7 +19,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Stands in for an entry whose song Spotify no longer has. Like a local file, it can't be added back. */
 const UNAVAILABLE: Track = {
-  uri: "spotify:local:unavailable",
+  uri: UNAVAILABLE_URI,
   kind: "local",
   name: "No longer on Spotify",
   artists: [],

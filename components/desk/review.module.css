@@ -11,6 +11,11 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.header h2 {
+  min-width: 0;
 }
 
 .close {

@@ -123,6 +123,9 @@ steps that happen outside the code.
 - [x] **15 Plainer words.** A shorter, clearer home page and README.
 - [x] **16 Easier sorting.** A button that says Sort, column headings you can click to
   sort, and a sorting step in the demo. (needs 04, 13)
+- [x] **17 Compare, stats and whole playlists.** More from the command-line
+  tool: what two playlists share, what a playlist is made of, and
+  moving or copying every song in one go. (needs 07)
 
 ### Later, not planned yet
 
