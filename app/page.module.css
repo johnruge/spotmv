@@ -1,8 +1,15 @@
 .page {
-  max-width: 70rem;
+  /* The preview is as wide as this, and everything else a little narrower. */
+  max-width: 87rem;
   margin: 0 auto;
   padding: 0 1.5rem;
   overflow-x: clip;
+}
+
+.nav,
+.sheet {
+  max-width: 67rem;
+  margin-inline: auto;
 }
 
 .nav {
@@ -96,7 +103,7 @@
 }
 
 .sheet {
-  margin: 1rem 0;
+  margin-block: 2.5rem 1rem;
   padding: 0 clamp(1.25rem, 5vw, 4rem);
   border-radius: 1.5rem;
   background: var(--pane);

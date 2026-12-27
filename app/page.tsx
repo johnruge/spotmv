@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flight } from "@/components/landing/flight";
+import { Preview } from "@/components/landing/preview";
 import { Brand } from "@/components/ui/brand";
 import buttons from "@/components/ui/button.module.css";
 import { clientId } from "@/lib/spotify/config";
@@ -47,7 +47,7 @@ export default function Home() {
         )}
       </section>
 
-      <Flight />
+      <Preview />
 
       <div className={styles.sheet}>
         <section className={styles.story}>
