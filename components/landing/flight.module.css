@@ -230,6 +230,12 @@
   }
 }
 
+@media (max-width: 22.5rem) {
+  .scene {
+    --across: 4rem;
+  }
+}
+
 /* Still: the songs have arrived. */
 @media (prefers-reduced-motion: reduce) {
   .gap,
