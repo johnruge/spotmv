@@ -36,3 +36,32 @@
 .liked svg {
   width: 52%;
 }
+
+.stack {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.stack > * {
+  position: absolute;
+  top: 0.25rem;
+  left: 0;
+  width: 2rem;
+  height: 2rem;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+.stack > :nth-child(1) {
+  z-index: 2;
+}
+
+.stack > :nth-child(2) {
+  z-index: 1;
+  transform: translate(0.4375rem, 0.125rem) rotate(8deg);
+}
+
+.stack > :nth-child(3) {
+  transform: translate(0.8125rem, 0.3125rem) rotate(16deg);
+}

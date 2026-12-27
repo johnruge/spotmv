@@ -85,6 +85,17 @@ test("an artist can be gathered with only the keyboard", async ({ page }) => {
   await expect(pane(page, "New playlist")).toContainText("0 songs");
 });
 
+test("a playlist can be shown as artists, and dragging one takes all their songs", async ({ page }) => {
+  await page.getByRole("button", { name: "Artists", exact: true }).click();
+  const artists = page.getByRole("list", { name: "Artists in Slow Sunday" });
+  await drag(page, artists.getByRole("button", { name: /^Odalys Wren 11 songs/ }), pane(page, "New playlist"));
+
+  await expect(pane(page, "Slow Sunday")).toContainText("11 songs");
+  const moved = page.getByRole("list", { name: "Artists in New playlist" }).getByRole("button", { name: /^Odalys Wren/ });
+  await moved.click();
+  await expect(page.getByRole("list", { name: "Songs by Odalys Wren" }).getByRole("listitem")).toHaveCount(11);
+});
+
 test("someone else's playlist refuses songs", async ({ page }) => {
   await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));
   await expect(page.getByRole("button", { name: "Review" })).toBeHidden();

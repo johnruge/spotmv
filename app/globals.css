@@ -6,7 +6,7 @@
   --amber: #9a5800;
   --amber-soft: #fdf0dc;
 
-  --ground: #f4f5f5;
+  --ground: #f1f3f4;
   --surface: #fff;
   --text: #16181a;
   --quiet: #5f656b;
@@ -14,11 +14,13 @@
   --line-strong: rgb(0 0 0 / 0.18);
   --hover: rgb(0 0 0 / 0.045);
 
-  /* Only for things that float over the page. */
+  /* Frosted panels, with the dots behind them blurred away, and clearer ones that float on top. */
+  --pane: rgb(255 255 255 / 0.76);
+  --frost: blur(1.25rem) saturate(1.4);
   --glass: rgb(255 255 255 / 0.88);
   --float: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1.25rem 3rem -0.75rem rgb(0 0 0 / 0.22);
 
-  --radius: 0.75rem;
+  --radius: 1rem;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -108,5 +110,6 @@ button:disabled {
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass: #fff;
+    --pane: #fff;
   }
 }

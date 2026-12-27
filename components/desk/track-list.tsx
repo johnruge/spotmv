@@ -173,7 +173,6 @@ export function TrackList({ listId, name, items, filter, arriving, selected, hel
       aria-describedby={helpId}
       aria-activedescendant={rows.length > 0 ? `${idBase}-${at}` : undefined}
       tabIndex={0}
-      data-list-rows
       onClick={onClick}
       onKeyDown={onKeyDown}
     >

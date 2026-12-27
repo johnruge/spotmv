@@ -102,6 +102,17 @@ export const Mosaic = memo(function Mosaic({
   );
 });
 
+/** The covers of up to three albums, fanned out like cards. Stands for an artist. */
+export function CoverStack({ albums }: { albums: readonly string[] }) {
+  return (
+    <span className={styles.stack} aria-hidden="true">
+      {albums.slice(0, 3).map((album) => (
+        <Cover key={album} album={album} />
+      ))}
+    </span>
+  );
+}
+
 /** The first few different albums in a list. */
 export function albumsOf(items: readonly { readonly track: { readonly album: string } }[]): string[] {
   const albums = new Set<string>();

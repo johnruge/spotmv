@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Brand } from "@/components/ui/brand";
 import { Icon } from "@/components/ui/icons";
 import type { MusicService } from "@/lib/music/service";
@@ -13,7 +13,7 @@ import { Pane } from "./pane";
 import { Review } from "./review";
 import { Search } from "./search";
 import { Send, type Parcel } from "./send";
-import { Toolbar, type Density } from "./toolbar";
+import { Toolbar, type Density, type Grouping } from "./toolbar";
 import { Tray } from "./tray";
 import { useFocusHome } from "./use-focus-home";
 import { useDesk, type DeskState, type Notice } from "./use-desk";
@@ -118,6 +118,7 @@ function Surface({
   children: ReactNode;
 }) {
   const drag = useDrag();
+  const [grouping, setGrouping] = useState<Grouping>("songs");
   const [density, setDensity] = useState<Density>("comfortable");
   const [narrow, setNarrow] = useState(false);
   const [query, setQuery] = useState("");
@@ -174,23 +175,39 @@ function Surface({
           : "No changes are waiting."}
       </p>
       <header className={styles.top}>
-        <Link href="/" className={styles.brand}>
-          <Brand />
-        </Link>
-        <Search
-          library={shelf}
-          query={query}
-          open={searching}
-          inputRef={search}
-          onQuery={setQuery}
-          onOpen={setSearching}
-          onSendArtist={({ name, tracks }) =>
-            setParcel({ kind: "artist", artist: name, count: tracks.length, copy: false })
-          }
-          onSendSong={(track, from) =>
-            setParcel({ kind: "tracks", from, uris: [track.uri], copy: true, copyOnly: true })
-          }
-        />
+        <div className={styles.lead}>
+          <Link href="/" className={styles.brand}>
+            <Brand />
+          </Link>
+          <Search
+            library={shelf}
+            query={query}
+            open={searching}
+            inputRef={search}
+            onQuery={setQuery}
+            onOpen={setSearching}
+            onSendArtist={({ name, tracks }) =>
+              setParcel({ kind: "artist", artist: name, count: tracks.length, copy: false })
+            }
+            onSendSong={(track, from) =>
+              setParcel({ kind: "tracks", from, uris: [track.uri], copy: true, copyOnly: true })
+            }
+          />
+        </div>
+        <div className={styles.view}>
+          <Toolbar
+            grouping={grouping}
+            count={slots.length}
+            density={density}
+            onGrouping={(next) => {
+              setGrouping(next);
+              // Artists can't be selected, so a selection would be out of sight.
+              setSelection(null);
+            }}
+            onCount={(count) => setSlots(resize(slots, count))}
+            onDensity={setDensity}
+          />
+        </div>
         <div className={styles.extra}>{children}</div>
       </header>
 
@@ -212,6 +229,7 @@ function Surface({
             <Pane
               key={from}
               slot={slot}
+              grouping={grouping}
               playlist={playlist}
               list={lists.get(from)}
               saved={saved.get(from)}
@@ -227,29 +245,21 @@ function Surface({
         })}
       </div>
 
-      <div className={styles.bar}>
-        <div className={styles.tray} role="group" aria-label="Changes" tabIndex={-1} data-focus-home>
-          <Tray
-            steps={steps}
-            lists={lists}
-            nameOf={desk.nameOf}
-            canUndoSave={desk.canUndo}
-            suggestion={hasStaged ? null : suggestion}
-            onSuggestion={() => {
-              setQuery(suggestion ?? "");
-              focusSearch();
-            }}
-            onTakeBack={takeBack}
-            onDiscard={desk.discard}
-            onReview={() => setReviewing(true)}
-            onUndoSave={() => void desk.undo()}
-          />
-        </div>
-        <Toolbar
-          count={slots.length}
-          density={density}
-          onCount={(count) => setSlots(resize(slots, count))}
-          onDensity={setDensity}
+      <div className={styles.tray} role="group" aria-label="Changes" tabIndex={-1} data-focus-home>
+        <Tray
+          steps={steps}
+          lists={lists}
+          nameOf={desk.nameOf}
+          canUndoSave={desk.canUndo}
+          suggestion={hasStaged ? null : suggestion}
+          onSuggestion={() => {
+            setQuery(suggestion ?? "");
+            focusSearch();
+          }}
+          onTakeBack={takeBack}
+          onDiscard={desk.discard}
+          onReview={() => setReviewing(true)}
+          onUndoSave={() => void desk.undo()}
         />
       </div>
       <Toast notice={desk.notice} onHide={desk.hush} />
@@ -306,9 +316,11 @@ function Skeleton({ panes }: { panes: number }) {
     <main className={styles.desk} aria-busy="true">
       <h1 className="visually-hidden">Loading your playlists</h1>
       <header className={styles.top}>
-        <span className={styles.brand}>
-          <Brand />
-        </span>
+        <div className={styles.lead}>
+          <span className={styles.brand}>
+            <Brand />
+          </span>
+        </div>
       </header>
       <div className={`${styles.library} ${styles.bone}`} />
       <div className={styles.panes} data-views={panes}>
@@ -316,7 +328,7 @@ function Skeleton({ panes }: { panes: number }) {
           <div key={i} className={styles.bone} />
         ))}
       </div>
-      <div className={styles.bar} />
+      <div className={styles.tray} />
     </main>
   );
 }
@@ -333,10 +345,11 @@ function LoadFailed() {
 /** "/" or Command-K searches. Command-Z takes back the last change that isn't saved. */
 function useShortcuts(actions: { search(): void; takeBack(): void }): void {
   const latest = useRef(actions);
-  useEffect(() => {
+  // Ready as soon as the desk can be seen, so a quick key press isn't lost.
+  useLayoutEffect(() => {
     latest.current = actions;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       const typing = event.target instanceof HTMLInputElement;

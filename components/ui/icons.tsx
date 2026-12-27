@@ -13,6 +13,8 @@ const SHAPES = {
   flask: <path d="M9.5 4h5M10.5 4v5.5L5.4 17.8A1.5 1.5 0 0 0 6.7 20h10.6a1.5 1.5 0 0 0 1.3-2.2L13.5 9.5V4M8 15h8" />,
   note: <><circle cx="8" cy="17" r="2.6" /><path d="M10.6 17V6.2l7.6-1.7v10.3" /><circle cx="15.6" cy="14.8" r="2.6" /></>,
   sort: <path d="M7 5v14m0 0-3-3m3 3 3-3M13 7h7M13 12h5M13 17h3" />,
+  chevron: <path d="m9.5 6 6 6-6 6" />,
+  send: <path d="M4 12h15m-6-6 6 6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
 } satisfies Record<string, ReactNode>;
 
