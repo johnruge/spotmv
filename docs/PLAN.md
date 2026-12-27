@@ -103,8 +103,8 @@ steps that happen outside the code.
   a full stop when the quota runs out. A disconnect button clears everything. The
   website has no Spotify app, so none of this is switched on there.
   *By hand: try it on a throwaway playlist before merging.*
-- [ ] **10 Version history.** Every save is kept in a local file, so any of them
-  can be gone back to, even after a restart. Going back is a save too, so it can
+- [x] **10 Version history.** Every save is kept in an encrypted local file for
+  30 days, so any of them can be gone back to, even after a restart. Going back is a save too, so it can
   be undone. (needs 09)
 - [ ] **11 Set-up guide.** A page on the website and a section in the README:
   how to run it with your own Spotify app, and what Spotify limits. (needs 10)
