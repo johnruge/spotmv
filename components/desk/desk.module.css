@@ -164,8 +164,15 @@
   }
 }
 
+.loading {
+  margin: auto;
+  color: var(--quiet);
+}
+
 .failed {
   display: grid;
+  justify-items: center;
+  gap: 1rem;
   place-content: center;
   min-height: 100dvh;
   padding: 2rem;

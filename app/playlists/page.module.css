@@ -1,0 +1,39 @@
+.page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 2rem;
+  text-align: center;
+}
+
+.page h1 {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.page p {
+  max-width: 28rem;
+  color: var(--quiet);
+}
+
+.page .problem {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--control);
+  box-shadow: var(--edge);
+  color: var(--quiet);
+}
+
+.button:hover {
+  color: var(--text);
+}
