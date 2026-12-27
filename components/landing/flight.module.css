@@ -5,8 +5,8 @@
   padding: 2rem 0;
   overflow: hidden;
   border-radius: 1.5rem;
-  background: rgb(255 255 255 / 0.45);
-  box-shadow: 0 0 0 1px var(--line);
+  background: var(--pane);
+  box-shadow: var(--edge);
   backdrop-filter: var(--frost);
 }
 
@@ -29,11 +29,12 @@
   height: 100%;
   padding: 0.75rem;
   border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
+  background: linear-gradient(oklch(from var(--tint, #17453b) 0.46 min(c, 0.035) h / 0.85), transparent 11rem), var(--surface);
+  box-shadow: var(--edge);
 }
 
 .destination {
+  --tint: #8c3b1b;
   top: var(--down);
   left: var(--across);
   animation: welcome 7s infinite both;
@@ -42,7 +43,7 @@
 /* Outlined while the songs are over it. */
 @keyframes welcome {
   0%, 30%, 50%, 100% {
-    box-shadow: 0 0 0 1px var(--line);
+    box-shadow: var(--edge);
   }
   34%, 46% {
     box-shadow: 0 0 0 2px var(--green);
@@ -50,6 +51,7 @@
 }
 
 .nearby {
+  --tint: #a63d57;
   left: calc(var(--across) * 2);
 }
 
@@ -147,9 +149,13 @@
   left: 0.75rem;
   width: calc(var(--width) - 1.5rem);
   border-radius: 0.625rem;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 0.875rem 1.75rem -0.5rem rgb(0 0 0 / 0.24);
+  background: #6e7073;
+  box-shadow: var(--edge), 0 0.875rem 1.75rem -0.375rem rgb(0 0 0 / 0.5);
   animation: swim 7s infinite both;
+}
+
+.fish small {
+  color: var(--text);
 }
 
 .pointer {
@@ -199,6 +205,13 @@
   49%, 100% {
     opacity: 0;
     transform: translate(var(--across), calc(var(--down) - var(--row) + var(--rise)));
+  }
+}
+
+@media (min-width: 72rem) {
+  .scene {
+    --width: 20.5rem;
+    --across: 21.25rem;
   }
 }
 

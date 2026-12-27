@@ -6,7 +6,7 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: var(--edge);
 }
 
 /* Frosted on its own layer. On the library itself, it would clip the names shown beside it. */
@@ -39,7 +39,7 @@
 .toggle {
   gap: 0.625rem;
   color: var(--text);
-  font-weight: 650;
+  font-weight: 700;
   white-space: nowrap;
 }
 

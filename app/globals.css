@@ -1,24 +1,30 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  --green: #0d8045;
-  --green-soft: #e4f4ea;
-  --amber: #9a5800;
-  --amber-soft: #fdf0dc;
+  --green: #67e673;
+  --green-text: #86f090;
+  --green-soft: rgb(103 230 115 / 0.16);
+  --amber: #ffb95e;
+  --amber-soft: rgb(255 185 94 / 0.16);
 
-  --ground: #f1f3f4;
-  --surface: #fff;
-  --text: #16181a;
-  --quiet: #5f656b;
-  --line: rgb(0 0 0 / 0.08);
-  --line-strong: rgb(0 0 0 / 0.18);
-  --hover: rgb(0 0 0 / 0.045);
+  --ground: #2e2f31;
+  --surface: #4e5053;
+  --text: #fff;
+  --quiet: #d8d9db;
+  /* Words on green, amber or white. */
+  --ink: #131514;
+  --line: rgb(255 255 255 / 0.1);
+  --line-strong: rgb(255 255 255 / 0.2);
+  --hover: rgb(255 255 255 / 0.08);
 
-  /* Frosted panels, with the dots behind them blurred away, and clearer ones that float on top. */
-  --pane: rgb(255 255 255 / 0.76);
-  --frost: blur(1.25rem) saturate(1.4);
-  --glass: rgb(255 255 255 / 0.88);
-  --float: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1.25rem 3rem -0.75rem rgb(0 0 0 / 0.22);
+  /* Frosted panels, with the dots behind them blurred away, and thicker glass that floats on top. */
+  --pane: rgb(104 105 108 / 0.5);
+  --frost: blur(1.25rem);
+  --control: rgb(90 91 94 / 0.85);
+  --glass: rgb(76 77 80 / 0.93);
+  /* Light catches the top of every sheet of glass. */
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --float: var(--edge), 0 1.25rem 3rem -0.5rem rgb(0 0 0 / 0.55);
 
   --radius: 1rem;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -31,7 +37,7 @@
 }
 
 html {
-  background: var(--surface);
+  background: var(--ground);
 }
 
 body {
@@ -89,12 +95,12 @@ button:disabled {
 }
 
 ::selection {
-  background: #bfe6cd;
+  background: rgb(103 230 115 / 0.35);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(0 0 0 / 0.2) transparent;
+  scrollbar-color: rgb(255 255 255 / 0.28) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -109,7 +115,8 @@ button:disabled {
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass: #fff;
-    --pane: #fff;
+    --glass: var(--surface);
+    --pane: var(--surface);
+    --control: var(--surface);
   }
 }

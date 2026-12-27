@@ -1,4 +1,6 @@
 .pane {
+  /* Replaced by the main colour of the first cover. */
+  --tint: #737476;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -6,12 +8,19 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--pane);
-  box-shadow: 0 0 0 1px var(--line);
+  background: linear-gradient(oklch(from var(--tint) 0.45 min(c, 0.06) h / 0.85), transparent 13rem), var(--pane);
+  box-shadow: var(--edge);
   backdrop-filter: var(--frost);
   container: pane / inline-size;
-  transition: box-shadow 0.15s ease, background 0.15s ease;
+  transition: box-shadow 0.15s ease;
   animation: appear 0.3s var(--ease) backwards;
+}
+
+/* Older browsers can't soften the colour, and would drop the glass along with it. */
+@supports not (color: oklch(from red l c h)) {
+  .pane {
+    background: var(--pane);
+  }
 }
 
 @keyframes appear {
@@ -30,9 +39,27 @@
   outline-offset: -2px;
 }
 
+/* Only seen in high contrast mode, which removes shadows. */
+.pane[data-over] {
+  outline: 2px solid transparent;
+}
+
+/* The colour of its cover stays, under a wash of green. */
+.pane[data-over="ready"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(103 230 115 / 0.09);
+}
+
 .pane[data-over="ready"] {
-  background: rgb(243 251 246 / 0.88);
   box-shadow: 0 0 0 2px var(--green);
+}
+
+/* Without this, songs held over the words would leave bits of them showing. */
+.pane[data-over] .empty {
+  visibility: hidden;
 }
 
 .pane[data-over="refused"] {
@@ -62,8 +89,8 @@
 .heading h2 {
   overflow: hidden;
   font-size: 1.125rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -78,6 +105,88 @@
   white-space: nowrap;
 }
 
+/* A large cover, with the name along its foot and the buttons above. */
+[data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .header {
+  display: grid;
+  grid-template: "art tools" 1fr "art heading" auto / auto minmax(0, 1fr);
+  gap: 0;
+  padding: 0.875rem;
+
+  .art {
+    display: grid;
+    grid-area: art;
+    width: var(--art, 5.25rem);
+    height: var(--art, 5.25rem);
+    margin-right: 1rem;
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
+  }
+
+  .heading {
+    grid-area: heading;
+  }
+
+  .heading h2 {
+    font-size: var(--name, 1.5rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+
+  .tools {
+    grid-area: tools;
+    justify-self: end;
+    margin: -0.375rem -0.375rem 0 0;
+  }
+}
+
+[data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
+  top: 0.4375rem;
+  right: 0.5rem;
+  left: auto;
+  padding: 0.25rem 1rem;
+  box-shadow: none;
+  line-height: 1.2;
+  transform: none;
+}
+
+/* That takes the place of the buttons. */
+[data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .pane:has(.promise[data-top]) .tools {
+  visibility: hidden;
+}
+
+@media (max-width: 47.5rem) {
+  .header {
+    --art: 4rem;
+    --name: 1.25rem;
+  }
+
+  /* Kept above the name, which sits higher beside a small cover. */
+  [data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
+    top: 0.25rem;
+    padding: 0.125rem 0.75rem;
+    font-size: 0.75rem;
+  }
+}
+
+@container pane (max-width: 17rem) {
+  .header {
+    --art: 4rem;
+    --name: 1.25rem;
+  }
+
+  [data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
+    top: 0.25rem;
+    padding: 0.125rem 0.75rem;
+    font-size: 0.75rem;
+  }
+}
+
+@container pane (min-width: 44rem) {
+  .header {
+    --art: 8rem;
+    --name: 3rem;
+  }
+}
+
 .tools {
   display: flex;
   align-self: flex-start;
@@ -88,7 +197,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 0.5rem;
+  border-radius: 50%;
   color: var(--quiet);
 }
 
@@ -116,20 +225,27 @@
   margin-left: 0.375rem;
 }
 
-.delta [data-kind="in"] {
-  color: var(--green);
+.delta [data-kind] {
+  padding: 0 0.375rem;
+  border-radius: 1rem;
+  background: var(--green);
+  color: var(--ink);
+  font-size: 0.75rem;
 }
 
 .delta [data-kind="out"] {
-  color: var(--amber);
+  background: var(--amber);
 }
 
-/* Only a wide playlist has room for the album, and for headings. */
+/* Only a wide playlist has room for the album and the numbers. */
 .columns {
-  display: none;
+  display: flex;
   gap: 0.625rem;
+  /* Leaves room for a scrollbar, as the songs do, so the two line up. */
+  overflow: hidden;
+  scrollbar-gutter: stable;
   margin: 0 0.5rem;
-  padding: 0 0.625rem 0.375rem 3.625rem;
+  padding: 0 0.625rem 0.375rem 0.5rem;
   border-bottom: 1px solid var(--line);
   color: var(--quiet);
   font-size: 0.8125rem;
@@ -140,17 +256,33 @@
 }
 
 .columns :nth-child(2) {
+  display: none;
   flex: 1 1 40%;
 }
 
+/* The songs are numbered below this, and then come their covers. */
+.columns::before {
+  display: none;
+  content: "#";
+  flex: none;
+  width: 1.5rem;
+  margin-right: 3.125rem;
+  text-align: right;
+}
+
+:is([data-views="4"], [data-views="6"]) .columns {
+  display: none;
+}
+
 @container pane (min-width: 34rem) {
-  .columns {
-    display: flex;
+  .columns::before,
+  .columns :nth-child(2) {
+    display: block;
   }
 }
 
-[data-density="compact"] .columns {
-  padding-left: 2.625rem;
+[data-density="compact"] .columns::before {
+  margin-right: 2.125rem;
 }
 
 .artists {
@@ -164,10 +296,10 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.3125rem 0.4375rem 0.3125rem 0.5rem;
-  border-radius: 0.5rem;
-  background: var(--green-soft);
-  color: var(--green);
+  padding: 0.3125rem 0.6875rem 0.3125rem 0.5625rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.12);
+  color: var(--text);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: grab;
@@ -177,7 +309,7 @@
 }
 
 .artist:hover {
-  box-shadow: inset 0 0 0 1px var(--green);
+  background: rgb(255 255 255 / 0.17);
 }
 
 .artist b {
@@ -190,7 +322,10 @@
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
+  /* Songs fade out at the foot instead of being cut off. */
+  mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
 }
 
 /* Leaves room to scroll the last songs out from under the selection bar. */
@@ -236,10 +371,10 @@
   max-width: calc(100% - 1.25rem);
   margin: 0 auto;
   padding: 0.3125rem 0.3125rem 0.3125rem 0.875rem;
-  border-radius: 0.75rem;
+  border-radius: 1.5rem;
   background: var(--text);
-  box-shadow: 0 0.75rem 1.5rem -0.25rem rgb(0 0 0 / 0.3);
-  color: #fff;
+  box-shadow: 0 0.75rem 1.5rem -0.25rem rgb(0 0 0 / 0.5);
+  color: var(--ink);
   font-size: 0.8125rem;
   white-space: nowrap;
   animation: rise 0.28s var(--ease);
@@ -264,13 +399,17 @@
   align-items: center;
   height: 1.875rem;
   padding: 0 0.6875rem;
-  border-radius: 0.5rem;
-  font-weight: 600;
+  border-radius: 1rem;
+  font-weight: 700;
   white-space: pre;
 }
 
+.selection button:focus-visible {
+  outline-color: var(--ink);
+}
+
 .selection button:hover {
-  background: rgb(255 255 255 / 0.16);
+  background: rgb(0 0 0 / 0.1);
 }
 
 .selection button:last-child {
@@ -284,11 +423,11 @@
   z-index: 3;
   max-width: calc(100% - 1.5rem);
   padding: 0.5rem 1rem;
-  border-radius: 0.625rem;
+  border-radius: 1.25rem;
   background: var(--green);
-  box-shadow: 0 0.75rem 1.5rem -0.25rem rgb(0 0 0 / 0.3);
-  color: #fff;
-  font-weight: 650;
+  box-shadow: 0 0.75rem 1.5rem -0.25rem rgb(0 0 0 / 0.5);
+  color: var(--ink);
+  font-weight: 700;
   text-align: center;
   transform: translateX(-50%);
   width: max-content;
@@ -331,9 +470,15 @@
 }
 
 /* The name matters more than the picture. */
-@container pane (max-width: 17rem) {
+@container pane (max-width: 19rem) {
   .length,
   .header .art {
+    display: none;
+  }
+}
+
+@container pane (max-width: 17rem) {
+  .columns {
     display: none;
   }
 }

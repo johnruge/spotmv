@@ -1,10 +1,12 @@
 .list {
+  counter-reset: song;
   position: relative;
-  padding: 0 0.5rem 0.5rem;
+  padding: 0.25rem 0.5rem 1rem;
   outline: none;
 }
 
 .row {
+  counter-increment: song;
   position: relative;
   display: flex;
   align-items: center;
@@ -27,7 +29,16 @@
 }
 
 .row[aria-selected="true"] {
-  background: var(--green-soft);
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* The quiet grey is too faint on a lighter row. */
+.row:is(:hover, [aria-selected="true"]) > * {
+  color: var(--text);
+}
+
+.row:is(:hover, [aria-selected="true"]) .detail {
+  color: inherit;
 }
 
 /* High contrast mode removes backgrounds. */
@@ -53,9 +64,12 @@
   cursor: default;
 }
 
-.row[aria-disabled="true"] .cover,
-.row[aria-disabled="true"] .title {
+.row[aria-disabled="true"] .cover {
   opacity: 0.55;
+}
+
+.row[aria-disabled="true"] .title {
+  color: var(--quiet);
 }
 
 .list:focus-visible .row[data-current] {
@@ -64,7 +78,7 @@
 }
 
 .row[data-lifted] {
-  opacity: 0.32;
+  opacity: 0.5;
 }
 
 .text {
@@ -82,7 +96,7 @@
 
 .title {
   display: block;
-  font-weight: 550;
+  font-weight: 600;
 }
 
 .detail {
@@ -97,7 +111,6 @@
 
 @media (hover: hover) {
   .artist:hover {
-    color: var(--text);
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
@@ -112,15 +125,14 @@
 }
 
 .new {
-  flex: none;
-  color: var(--green);
-  font-size: 0.8125rem;
+  margin-right: 0.375rem;
+  color: var(--green-text);
   font-weight: 600;
 }
 
 .lock {
-  flex: none;
-  color: var(--quiet);
+  margin-right: 0.375rem;
+  vertical-align: -0.125em;
 }
 
 .time {
@@ -131,6 +143,21 @@
 }
 
 @container pane (min-width: 34rem) {
+  /* Not read out, because a list already says which row this is. */
+  .row::before {
+    content: counter(song) / "";
+    flex: none;
+    width: 1.5rem;
+    color: var(--quiet);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .row:is(:hover, [aria-selected="true"])::before {
+    color: inherit;
+  }
+
   .album {
     display: block;
   }

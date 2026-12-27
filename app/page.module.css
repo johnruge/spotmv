@@ -12,7 +12,6 @@
   padding: 1.25rem 0;
 }
 
-.nav a,
 .built a,
 .footer a {
   color: var(--text);
@@ -20,10 +19,23 @@
   text-decoration-color: var(--line-strong);
 }
 
-.nav a:hover,
 .built a:hover,
 .footer a:hover {
   text-decoration-color: var(--green);
+}
+
+.nav a {
+  padding: 0.5rem 1rem;
+  border-radius: 2rem;
+  background: var(--control);
+  box-shadow: var(--edge);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  background: var(--surface);
 }
 
 .hero {
@@ -37,7 +49,7 @@
 .hero h1 {
   max-width: 16ch;
   font-size: clamp(2.5rem, 6vw, 4.25rem);
-  font-weight: 650;
+  font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.02;
   text-wrap: balance;
@@ -68,9 +80,9 @@
 .hero::before {
   content: "";
   position: absolute;
-  inset: 0 -6rem;
+  inset: 0 -6rem -4rem;
   z-index: -1;
-  background: radial-gradient(closest-side, rgb(249 250 251 / 0.96) 55%, transparent);
+  background: radial-gradient(closest-side, rgb(56 57 59 / 0.85) 40%, transparent);
 }
 
 .sheet {
@@ -78,7 +90,7 @@
   padding: 0 clamp(1.25rem, 5vw, 4rem);
   border-radius: 1.5rem;
   background: var(--pane);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: var(--edge);
   backdrop-filter: var(--frost);
 }
 
@@ -91,7 +103,7 @@
 
 .story h2 {
   font-size: clamp(1.75rem, 3.2vw, 2.375rem);
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.08;
   text-wrap: balance;
@@ -113,7 +125,7 @@
 
 .story dt {
   font-size: 1.125rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
@@ -135,7 +147,7 @@
 
 .built h2 {
   font-size: 1.25rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 

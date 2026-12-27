@@ -14,7 +14,7 @@ export const PATTERN_COUNT = 6;
 // Background, shape, accent.
 const PALETTES = [
   ["#17453b", "#f2c14e", "#f78154"],
-  ["#2b2d6e", "#ff8fa3", "#ffe0b5"],
+  ["#20406f", "#ff8fa3", "#ffe0b5"],
   ["#7a1f3d", "#f4a261", "#fbe3c0"],
   ["#0d5c75", "#a8e6cf", "#ffd97d"],
   ["#4a2574", "#5bc0eb", "#f9c80e"],

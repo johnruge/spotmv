@@ -9,10 +9,9 @@
 .toolbar > div {
   display: flex;
   padding: 0.1875rem;
-  border-radius: 0.6875rem;
-  background: rgb(120 128 136 / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.04);
-  backdrop-filter: blur(0.75rem);
+  border-radius: 2rem;
+  background: var(--control);
+  box-shadow: var(--edge);
 }
 
 .toolbar button {
@@ -20,10 +19,10 @@
   place-items: center;
   min-width: 2.375rem;
   height: 2rem;
-  border-radius: 0.5rem;
-  color: #565c62;
+  border-radius: 2rem;
+  color: var(--quiet);
   font-weight: 600;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .grouping button {
@@ -35,9 +34,8 @@
 }
 
 .toolbar button[aria-pressed="true"] {
-  background: #fff;
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 4px rgb(0 0 0 / 0.16);
-  color: var(--text);
+  background: var(--text);
+  color: var(--ink);
 }
 
 /* Only seen in high contrast mode, which removes backgrounds and shadows. */

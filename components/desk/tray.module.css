@@ -1,4 +1,6 @@
 .hint {
+  grid-column: 1 / -1;
+  text-align: center;
   color: var(--quiet);
   text-wrap: balance;
 }
@@ -71,7 +73,7 @@
   place-items: center;
   min-width: 2.375rem;
   height: 2.375rem;
-  border-radius: 0.625rem;
+  border-radius: 2rem;
   color: var(--quiet);
 }
 
