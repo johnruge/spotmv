@@ -29,6 +29,7 @@ export function useFocusHome(): void {
       document.querySelector<HTMLElement>("dialog[open]") ??
       (home.current?.isConnected ? home.current : document.querySelector("[data-focus-home]"));
     const target = place?.querySelector<HTMLElement>("[role=listbox], [data-first-focus]") ?? place;
-    target?.focus({ preventScroll: true });
+    // One row of a list can be scrolled out of sight. A whole list or panel can't.
+    target?.focus({ preventScroll: !target.hasAttribute("data-first-focus") });
   });
 }

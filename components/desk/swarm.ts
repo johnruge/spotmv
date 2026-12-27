@@ -14,8 +14,13 @@ interface Fish extends Point {
 const LEAD = { x: 14, below: 10, above: -50 };
 /** How far each card hangs from the one before it, so every one can be read. */
 const HANG = 39;
+/** How tall each of those cards is. */
+const CARD_HEIGHT = 36;
 const GATHER_MS = 260;
 const STAGGER_MS = 28;
+
+/** Whether the cards hang above the pointer, because there's more room there. */
+export const hangsUp = (y: number, height: number) => y > height * 0.55;
 
 export class Swarm {
   readonly fish: Fish[];
@@ -33,10 +38,10 @@ export class Swarm {
     // A long gap, such as a hidden tab, would otherwise make everything jump.
     const elapsed = Math.min(ms, 40);
     this.age += elapsed;
-    const up = pointer.y > height * 0.55;
+    const up = hangsUp(pointer.y, height);
     const lead = up && this.fish.length > 1 ? LEAD.above : LEAD.below;
-    const room = (up ? pointer.y : height - pointer.y) - Math.abs(lead);
-    const hang = Math.min(HANG, room / this.fish.length) * (up ? -1 : 1);
+    const room = (up ? pointer.y : height - pointer.y - CARD_HEIGHT) - Math.abs(lead);
+    const hang = Math.min(HANG, room / Math.max(1, this.fish.length - 1)) * (up ? -1 : 1);
     let target: Point = { x: pointer.x + LEAD.x, y: pointer.y + lead };
 
     this.fish.forEach((fish, i) => {
