@@ -102,7 +102,7 @@ steps that happen outside the code.
   browser. Reads and writes with the rules above, at most a few at a time, and
   a full stop when the quota runs out. A disconnect button clears everything. The
   website has no Spotify app, so none of this is switched on there.
-  *By hand: try it on a throwaway playlist before merging.*
+  *By hand: try it on a throwaway playlist before using it on real ones.*
 - [x] **10 Version history.** Every save is kept in an encrypted local file for
   30 days, so any of them can be gone back to, even after a restart. Going back is a save too, so it can
   be undone. (needs 09)
@@ -117,6 +117,9 @@ steps that happen outside the code.
 - [x] **13 Guided demo.** A pointer that acts out the next thing to try: dragging
   an artist, reviewing, then undoing. It gets out of the way when the mouse, touch or
   keyboard is used. (needs 08f)
+- [x] **14 Review fixes.** Problems found by reading tasks 09 to 13 again as a
+  whole: safer saves, a safer way back from Spotify, and clearer wording.
+  (needs 13)
 
 ### Later, not planned yet
 

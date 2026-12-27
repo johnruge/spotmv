@@ -51,9 +51,11 @@ export function Demo() {
       <div className={styles.demo}>
         <Link href="/setup">Use your own playlists</Link>
         <Popover label="Demo options" icon="flask" className={styles.button}>
-          <button type="button" onClick={() => setGuided(!guided)}>
-            {guided ? "Hide the pointer" : "Show me what to do"}
-          </button>
+          {progress !== "done" && (
+            <button type="button" onClick={() => setGuided(!guided)}>
+              {guided ? "Hide the pointer" : "Show me what to do"}
+            </button>
+          )}
           <button type="button" onClick={() => service.failAfterWrites(1)}>
             Drop the connection halfway
           </button>

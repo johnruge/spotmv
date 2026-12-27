@@ -167,30 +167,7 @@ export function Pane(props: PaneProps) {
         />
       )}
 
-      {artists.length > 0 && (
-        <div className={styles.artists}>
-          <ArtistGrid label="Artists found">
-            {artists.map((artist) => (
-              <li key={artist.name}>
-                <ArtistCard
-                  artist={artist.name}
-                  tracks={artist.tracks}
-                  title="Drag to move every song, or click to choose where they go"
-                  onPointerDown={(event) =>
-                    beginDrag(event, () => ({ kind: "tracks", from: id, tracks: artist.tracks }))
-                  }
-                  onClick={() => onSend(artist.tracks.map(({ uri }) => uri), false)}
-                >
-                  {songs(artist.tracks.length)}
-                </ArtistCard>
-              </li>
-            ))}
-          </ArtistGrid>
-          <p>Drag an artist to another playlist to take all their songs.</p>
-        </div>
-      )}
-
-      {grouping === "songs" && shown.length > 0 && (
+      {grouping === "songs" && shown.length > 0 && artists.length === 0 && (
         <div className={styles.columns} aria-hidden="true">
           <span>Title</span>
           <span>Album</span>
@@ -199,6 +176,29 @@ export function Pane(props: PaneProps) {
       )}
 
       <div className={styles.scroller} data-scroller>
+        {/* Scrolls with the songs, so that it never takes all their room. */}
+        {artists.length > 0 && (
+          <div className={styles.artists}>
+            <ArtistGrid label="Artists found">
+              {artists.map((artist) => (
+                <li key={artist.name}>
+                  <ArtistCard
+                    artist={artist.name}
+                    tracks={artist.tracks}
+                    title="Drag to move every song, or click to choose where they go"
+                    onPointerDown={(event) =>
+                      beginDrag(event, () => ({ kind: "tracks", from: id, tracks: artist.tracks }))
+                    }
+                    onClick={() => onSend(artist.tracks.map(({ uri }) => uri), false)}
+                  >
+                    {songs(artist.tracks.length)}
+                  </ArtistCard>
+                </li>
+              ))}
+            </ArtistGrid>
+            <p>Drag an artist to another playlist to take all their songs.</p>
+          </div>
+        )}
         {!list ? (
           <Empty icon="lock" title="Only the owner can open this playlist">
             Spotify keeps its songs private from other apps.

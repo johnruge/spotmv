@@ -89,6 +89,12 @@ function Confirm({
   return (
     <>
       <div className={review.content}>
+        {save.what[0] && (
+          <p className={styles.note}>
+            Undoes “{save.what[0]}”{save.what.length > 1 && ` and ${save.what.length - 1} more`}
+            {saves.some(({ at }) => at > save.at) && ", and every save after it"}.
+          </p>
+        )}
         {changed.length > 0 ? (
           <table className={review.table}>
             <thead>
@@ -120,7 +126,7 @@ function Confirm({
         ))}
       </div>
       <footer className={review.footer}>
-        <p>Undoes everything done to these playlists since, in Spotify too. You can come back from this as well.</p>
+        <p>Any other edits to these playlists since then go too. You can come back from this as well.</p>
         <div className={styles.choices}>
           <button type="button" className={buttons.quiet} onClick={onCancel}>
             Cancel

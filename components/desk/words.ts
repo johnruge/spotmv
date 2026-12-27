@@ -98,7 +98,7 @@ export function reason({ code, retryAt }: MusicError): string {
     case "not_found":
       return "One of the playlists is gone.";
     default:
-      return "Spotify couldn’t be reached.";
+      return "The connection dropped.";
   }
 }
 
