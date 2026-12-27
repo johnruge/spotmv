@@ -33,6 +33,22 @@ export function planRestore(
   ];
 }
 
+/**
+ * Adds back songs that a backup has and a list doesn't, at its end, and removes
+ * nothing. For when a list was edited since, and putting it back would undo that.
+ */
+export function planReturnMissing(
+  current: readonly TrackList[],
+  backup: readonly TrackList[],
+): Write[] {
+  const now = new Map(current.map(({ id, items }) => [id, new Set(items.map(({ track }) => track.uri))]));
+  return backup.flatMap(({ id, items }) => {
+    const wanted = new Set(items.map(({ track }) => track.uri));
+    const missing = [...wanted].filter((uri) => !now.get(id)?.has(uri) && !isLocal(uri));
+    return inBatches("add", id, missing);
+  });
+}
+
 function restoreOne(current: TrackList, saved: TrackList): Restore {
   const { id } = saved;
   const wanted = saved.items.map(({ track }) => track.uri);

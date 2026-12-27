@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
-import { applyProjection, readLibrary, readList, rebase, undo, type Backup, type ReadList } from "./apply";
+import { applyProjection, readLibrary, readList, rebase, returnMissing, undo, type Backup, type ReadList } from "./apply";
 import { DEMO_LIBRARY } from "./demo-library";
 import { FakeMusicService } from "./fake";
 import { planRestore } from "./restore";
@@ -276,4 +276,45 @@ test("a change that no longer fits is left out instead of breaking the rest", ()
     ),
   );
   expect(steps.map(({ songs }) => songs)).toEqual([0, 0, 2]);
+});
+
+test("songs a stopped change left out can be added back after someone else's edit", async () => {
+  const change = staged({ kind: "dedupe", listId: ROAD_TRIP });
+  service.failAfterWrites(1);
+  const outcome = await applyProjection(service, base, project(base, change), ignore);
+  const { backup } = outcome as { backup: Backup };
+  const added = inList(LONG)[90]!;
+  await service.addTracks(ROAD_TRIP, [added]);
+
+  expect(await undo(service, backup, ignore)).toMatchObject({ status: "outdated" });
+  expect(await returnMissing(service, backup, ignore)).toMatchObject({ status: "done" });
+  expect(new Set((await contents())[ROAD_TRIP])).toEqual(new Set([...inList(ROAD_TRIP), added]));
+});
+
+test("an edit made while the lists couldn't be read isn't undone", async () => {
+  const uris = inList(LONG).slice(0, 1);
+  const projection = project(base, staged({ kind: "copy", from: LONG, to: EMPTY, uris }));
+  const listItems = service.listItems.bind(service);
+  service.listItems = async () => {
+    throw new MusicError("unavailable", "Offline");
+  };
+  const { backup } = (await applyProjection(service, base, projection, ignore)) as { backup: Backup };
+  service.listItems = listItems;
+  await service.addTracks(EMPTY, [inList(LONG)[9]!]);
+
+  expect(await undo(service, backup, ignore)).toEqual({ status: "outdated", listIds: [EMPTY] });
+});
+
+test("undo still brings songs back when the playlist they went to was deleted", async () => {
+  const uris = inList(RAINY_DAY).slice(0, 2);
+  const projection = project(base, staged({ kind: "move", from: RAINY_DAY, to: EMPTY, uris }));
+  const { backup } = (await applyProjection(service, base, projection, ignore)) as { backup: Backup };
+  const getPlaylist = service.getPlaylist.bind(service);
+  service.getPlaylist = async (listId) => {
+    if (listId === EMPTY) throw new MusicError("not_found", "Playlist not found");
+    return getPlaylist(listId);
+  };
+
+  expect(await undo(service, backup, ignore)).toMatchObject({ status: "done" });
+  expect((await readList(service, RAINY_DAY)).items.map(({ track }) => track.uri)).toEqual(inList(RAINY_DAY));
 });

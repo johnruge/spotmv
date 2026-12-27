@@ -51,13 +51,14 @@ export function TrackList({ listId, name, items, filter, arriving, selected, hel
   const idBase = useId();
   const rows = useMemo(() => toRows(items), [items]);
   // Kept by key, since filtering and sorting change which row has which number.
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor] = useState({ key: "", index: 0 });
   const [anchor, setAnchor] = useState("");
   const indexOf = (key: string, otherwise: number) => {
     const index = rows.findIndex((row) => row.key === key);
     return index < 0 ? otherwise : index;
   };
-  const at = indexOf(cursor, 0);
+  // If that song has left, carry on from where it was.
+  const at = indexOf(cursor.key, Math.min(cursor.index, rows.length - 1));
   useMovingRows(listRef, rows, filter, arriving);
 
   // The selection bar appears over the end of the list, maybe on the row just picked.
@@ -75,7 +76,7 @@ export function TrackList({ listId, name, items, filter, arriving, selected, hel
 
   function moveCursor(to: number, extend: boolean) {
     const next = Math.max(0, Math.min(rows.length - 1, to));
-    setCursor(rows[next]!.key);
+    setCursor({ key: rows[next]!.key, index: next });
     if (extend) onSelect(urisBetween(indexOf(anchor, at), next));
     else setAnchor(rows[next]!.key);
     listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
@@ -103,7 +104,7 @@ export function TrackList({ listId, name, items, filter, arriving, selected, hel
     const { key, track } = rows[index]!;
     const artist = (event.target as HTMLElement).dataset.artist;
     const touch = (event.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
-    setCursor(key);
+    setCursor({ key, index });
     if (event.shiftKey) return onSelect(urisBetween(indexOf(anchor, index), index));
     setAnchor(key);
     if (event.metaKey || event.ctrlKey || touch) return toggle(index);

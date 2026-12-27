@@ -3,6 +3,7 @@ import buttons from "@/components/ui/button.module.css";
 import { albumsOf, Mosaic } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
+import type { TrackList } from "@/lib/music/plan";
 import { LIKED_SONGS, type MusicError } from "@/lib/music/service";
 import { changedLists, type Lists, type Step } from "@/lib/music/staging";
 import styles from "./review.module.css";
@@ -11,7 +12,7 @@ import { changesCount, describe, playlists, songs } from "./words";
 
 /** Shows exactly what will change, then how saving goes and what to do if it stops. */
 export function Review({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onClose(): void }) {
-  const { run, dismissProblem } = desk;
+  const { run } = desk;
 
   if (run.status === "working") {
     return (
@@ -29,24 +30,44 @@ export function Review({ desk, saved, onClose }: { desk: DeskState; saved: Lists
     );
   }
   if (run.status === "stopped") return <Stopped desk={desk} run={run} onClose={onClose} />;
-  if (run.status === "outdated") {
-    const { undoing, names } = run;
-    return (
-      <Sheet key="outdated" label="Playlists changed" onClose={dismissProblem}>
-        <div className={styles.moment}>
-          <h2>{undoing ? "This can’t be undone any more" : "Something changed since you looked"}</h2>
-          <p>
-            {names.join(" and ")} {names.length === 1 ? "was" : "were"} edited somewhere else, so nothing
-            was written. {undoing ? "Undoing would wipe out that edit." : "The latest version is loaded now."}
-          </p>
-          <button type="button" className={buttons.primary} onClick={dismissProblem}>
-            {undoing ? "OK" : "Review again"}
+  if (run.status === "outdated") return <Outdated desk={desk} run={run} />;
+  return <Changes desk={desk} saved={saved} onClose={onClose} />;
+}
+
+function Outdated({
+  desk: { addBack, dismissProblem },
+  run: { names, backup },
+}: {
+  desk: DeskState;
+  run: Extract<DeskState["run"], { status: "outdated" }>;
+}) {
+  const edited = `${names.join(" and ")} ${names.length === 1 ? "has" : "have"} been edited since`;
+  return (
+    <Sheet key="outdated" label="Playlists changed" onClose={backup ? null : dismissProblem}>
+      <div className={styles.moment}>
+        <h2>{backup ? "This can’t be fully undone any more" : "Something changed since you looked"}</h2>
+        <p>
+          {backup
+            ? `${edited}, and undoing would wipe out that edit. You can still add back any songs that are missing. Nothing will be removed.`
+            : `${edited}, so nothing was written. The latest version is loaded now.`}
+        </p>
+        <div className={styles.choices}>
+          {backup && (
+            <button type="button" className={buttons.quiet} onClick={dismissProblem}>
+              Leave it as it is
+            </button>
+          )}
+          <button
+            type="button"
+            className={buttons.primary}
+            onClick={backup ? () => void addBack() : dismissProblem}
+          >
+            {backup ? "Add back missing songs" : "Review again"}
           </button>
         </div>
-      </Sheet>
-    );
-  }
-  return <Changes desk={desk} saved={saved} onClose={onClose} />;
+      </div>
+    </Sheet>
+  );
 }
 
 function Changes({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onClose(): void }) {
@@ -87,7 +108,7 @@ function Changes({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onCl
                   </th>
                   <td>{before}</td>
                   <td data-change={after > before ? "more" : after < before ? "less" : undefined}>
-                    {after === before ? "New order" : after}
+                    {after === before ? sameCount(saved.get(listId)!, lists.get(listId)!) : after}
                   </td>
                 </tr>
               ))}
@@ -161,7 +182,7 @@ function Stopped({
         <span className={styles.alert}>
           <Icon name="alert" size={26} />
         </span>
-        <h2>{backup ? "It stopped partway" : "It couldn’t start"}</h2>
+        <h2>{undoing ? "Undo didn’t finish" : backup ? "It stopped partway" : "It couldn’t start"}</h2>
         <p>
           {reason(error)}{" "}
           {!backup
@@ -211,6 +232,13 @@ function reason({ code }: MusicError): string {
     default:
       return "The connection dropped.";
   }
+}
+
+/** A list that keeps its length was either put in another order or had songs swapped. */
+function sameCount(saved: TrackList, list: TrackList): string {
+  const before = new Set(saved.items.map(({ track }) => track.uri));
+  const added = list.items.filter(({ track }) => !before.has(track.uri)).length;
+  return added === 0 ? "New order" : `+${added} −${added}`;
 }
 
 /** Things about a change that could come as a surprise. */

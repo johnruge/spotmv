@@ -207,8 +207,9 @@ export function DragProvider({ check, drop, refuse, children }: DragHandlers & {
       copyKey = e.altKey;
       update();
       const { payload, target, copy, refusal } = current;
-      // A shaky click is still a click. A long press isn't.
-      if (underway || touch) swallowNextClick();
+      // A shaky click is still a click, if it ends where it began. A long press isn't.
+      const isClick = !underway && !touch && source.contains(document.elementFromPoint(e.clientX, e.clientY));
+      if (!isClick) swallowNextClick();
       const origins = swarmOrigins(layer.current);
       let landed = false;
       if (target && refusal === null) {
@@ -488,6 +489,13 @@ function scrollNearEdge({ x, y }: Point): boolean {
     element.scrollBy(push(x, left, right), push(y, top, bottom));
     moved ||= element.scrollLeft !== scrollLeft || element.scrollTop !== scrollTop;
     element = element.parentElement?.closest<HTMLElement>("[data-scroller]");
+  }
+  // In a short window the page itself scrolls.
+  const page = document.scrollingElement;
+  if (page && page.scrollHeight > page.clientHeight) {
+    const { scrollTop } = page;
+    page.scrollBy(0, push(y, 0, window.innerHeight));
+    moved ||= page.scrollTop !== scrollTop;
   }
   return moved;
 }

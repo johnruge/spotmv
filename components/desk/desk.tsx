@@ -142,8 +142,9 @@ function Surface({
   if (changes.length > 0 && !hasStaged) setHasStaged(true);
   useGlow(slots, saved);
   useFocusHome();
+  useShowOpened(slots);
   // The backup is only in memory, so leaving now could cost songs.
-  useStayWhile(run.status === "working" || (run.status === "stopped" && run.backup !== null));
+  useStayWhile(run.status === "working" || ("backup" in run && run.backup !== null));
   const last = steps.at(-1);
 
   return (
@@ -333,6 +334,20 @@ function useShortcuts(actions: { search(): void; takeBack(): void }): void {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+}
+
+/** Scrolls to a playlist that was just opened, if the desk is too narrow to show it. */
+function useShowOpened(slots: Slots): void {
+  const before = useRef(slots);
+  useEffect(() => {
+    const opened = slots.findIndex((id) => id !== null && !before.current.includes(id));
+    before.current = slots;
+    if (opened < 0) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document
+      .querySelector(`[data-slot="${opened}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }, [slots]);
 }
 
 /** Asks before closing the page while something is being written. */

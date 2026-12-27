@@ -12,6 +12,7 @@ export function Sheet({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
   useEffect(() => {
     const element = dialog.current!;
     const opener = document.activeElement;
@@ -37,7 +38,11 @@ export function Sheet({
         if (event.key === "Escape" && !onClose) event.preventDefault();
       }}
       onPointerDown={(event) => {
-        if (event.target === dialog.current) onClose?.();
+        pressedOutside.current = event.target === dialog.current;
+      }}
+      onClick={(event) => {
+        // Closing on the press would let a tap's click reach whatever is behind.
+        if (pressedOutside.current && event.target === dialog.current) onClose?.();
       }}
     >
       <div className={styles.body}>{children}</div>

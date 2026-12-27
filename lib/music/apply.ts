@@ -1,5 +1,5 @@
-import { sendWrite, type TrackList, type Write } from "./plan";
-import { planRestore } from "./restore";
+import { afterWrite, sendWrite, type TrackList, type Write } from "./plan";
+import { planRestore, planReturnMissing } from "./restore";
 import { LIKED_SONGS, MusicError, readAll, type MusicService, type Playlist } from "./service";
 import { listsIn, sameTracks, type Projection } from "./staging";
 
@@ -13,6 +13,8 @@ export interface Backup {
   readonly before: readonly ReadList[];
   /** The same lists once the changes were made. Null if they couldn't be read again. */
   readonly after: readonly ReadList[] | null;
+  /** What was sent, or was about to be. Tells what the lists can hold when `after` is null. */
+  readonly writes: readonly Write[];
 }
 
 export type Outcome =
@@ -49,17 +51,26 @@ export async function applyProjection(
   return write(service, read(used), read(written), writes, onProgress);
 }
 
-/** Puts back what a backup holds, unless the lists changed after it was made. */
+/**
+ * Puts back what a backup holds, unless the lists changed after it was made.
+ * Playlists that were deleted since are left out of the backup it returns.
+ */
 export async function undo(
   service: MusicService,
   backup: Backup,
   onProgress: OnProgress,
 ): Promise<Outcome> {
-  const { before } = backup;
+  let before: readonly ReadList[];
   let after: readonly ReadList[];
   let writes: readonly Write[];
   try {
-    after = backup.after ?? (await readAgain(service, before));
+    before = await stillThere(service, backup.before);
+    const read = backup.after ?? (await readAgain(service, before));
+    after = before.map(({ id }) => read.find((list) => list.id === id)!);
+    if (!backup.after) {
+      const edited = before.filter((list, i) => !couldBecome(list, backup.writes, after[i]!));
+      if (edited.length > 0) return { status: "outdated", listIds: edited.map(({ id }) => id) };
+    }
     writes = planRestore(after, before);
   } catch (error) {
     return { status: "stopped", backup, error: asMusicError(error) };
@@ -67,6 +78,48 @@ export async function undo(
   const outcome = await write(service, after, before, writes, onProgress);
   // If it couldn't even start, the backup it was given is still the one to use.
   return outcome.status === "stopped" ? { ...outcome, backup: outcome.backup ?? backup } : outcome;
+}
+
+/** Adds back what is missing without removing anything, for lists that were edited since. */
+export async function returnMissing(
+  service: MusicService,
+  backup: Backup,
+  onProgress: OnProgress,
+): Promise<Outcome> {
+  try {
+    const now = await readAgain(service, await stillThere(service, backup.before));
+    const writes = planReturnMissing(now, backup.before.filter(({ id }) => now.some((list) => list.id === id)));
+    const outcome = await write(service, now, now, writes, onProgress);
+    // Keep the first backup: it is the one that has every song.
+    return outcome.status === "stopped" ? { ...outcome, backup } : outcome;
+  } catch (error) {
+    return { status: "stopped", backup, error: asMusicError(error) };
+  }
+}
+
+async function stillThere(service: MusicService, lists: readonly ReadList[]): Promise<ReadList[]> {
+  const found = await Promise.all(
+    lists.map(({ id }) =>
+      service.getPlaylist(id).then(
+        () => true,
+        (error) => {
+          if (error instanceof MusicError && error.code === "not_found") return false;
+          throw error;
+        },
+      ),
+    ),
+  );
+  return lists.filter((_, i) => found[i]);
+}
+
+/** Whether a list holds what some of the writes, from the first one on, would have left in it. */
+function couldBecome(before: TrackList, writes: readonly Write[], now: TrackList): boolean {
+  const found = now.items.map(({ track }) => track.uri).join();
+  let uris: readonly string[] = before.items.map(({ track }) => track.uri);
+  if (uris.join() === found) return true;
+  return writes
+    .filter(({ listId }) => listId === before.id)
+    .some((next) => (uris = afterWrite(uris, next)).join() === found);
 }
 
 /**
@@ -121,7 +174,7 @@ async function write(
   } catch (error) {
     failure ??= asMusicError(error);
   }
-  const backup = { before, after };
+  const backup = { before, after, writes };
   return failure ? { status: "stopped", backup, error: failure } : { status: "done", backup };
 }
 

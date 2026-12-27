@@ -3,6 +3,7 @@ import {
   applyProjection,
   readLibrary,
   rebase,
+  returnMissing,
   undo as undoBackup,
   type Backup,
   type Library,
@@ -10,7 +11,7 @@ import {
 } from "@/lib/music/apply";
 import { LIKED_SONGS, type MusicError, type MusicService } from "@/lib/music/service";
 import { project, sameTracks, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
-import { songs } from "./words";
+import { changesCount, songs } from "./words";
 
 /** What the app is doing with the user's playlists right now. */
 export type Run =
@@ -22,7 +23,12 @@ export type Run =
       readonly backup: Backup | null;
       readonly error: MusicError;
     }
-  | { readonly status: "outdated"; readonly undoing: boolean; readonly names: readonly string[] };
+  | {
+      readonly status: "outdated";
+      readonly names: readonly string[];
+      /** What couldn't be put back, if this was an undo. */
+      readonly backup: Backup | null;
+    };
 
 export interface Notice {
   readonly id: number;
@@ -121,9 +127,9 @@ export function useDesk(service: MusicService) {
   }, []);
 
   const reportOutdated = useCallback(
-    async (listIds: readonly string[], undoing: boolean) => {
+    async (listIds: readonly string[], backup: Backup | null) => {
       await refresh(null);
-      setRun({ status: "outdated", undoing, names: listIds.map(nameOf) });
+      setRun({ status: "outdated", backup, names: listIds.map(nameOf) });
     },
     [nameOf, refresh],
   );
@@ -135,19 +141,19 @@ export function useDesk(service: MusicService) {
     const outcome = await applyProjection(service, library.lists, projection, onProgress);
     switch (outcome.status) {
       case "outdated":
-        await reportOutdated(outcome.listIds, false);
+        await reportOutdated(outcome.listIds, null);
         return false;
       case "stopped":
         await refresh(outcome.backup?.after ?? null);
         setRun({ ...outcome, undoing: false });
         return false;
       case "done": {
-        const moved = projection.steps.reduce((sum, step) => sum + step.songs, 0);
+        const made = projection.steps.filter(({ plan }) => plan.writes.length > 0).length;
         await refresh(outcome.backup.after);
         setChanges([]);
         setHistory((now) => [...now, outcome.backup]);
         setRun(IDLE);
-        say(moved > 0 ? `Saved. ${songs(moved)} in place.` : "Saved.");
+        say(`Saved. ${changesCount(made)} made.`);
         return true;
       }
     }
@@ -158,18 +164,47 @@ export function useDesk(service: MusicService) {
     async (backup: Backup, success: string) => {
       setRun({ status: "working", undoing: true, done: 0, total: 0 });
       const outcome = await undoBackup(service, backup, onProgress);
-      if (outcome.status === "outdated") return reportOutdated(outcome.listIds, true);
+      if (outcome.status === "outdated") return reportOutdated(outcome.listIds, backup);
 
       await refresh(outcome.backup?.after ?? null);
       if (outcome.status === "stopped") return setRun({ ...outcome, undoing: true });
 
-      const now = outcome.backup.after ?? [];
+      const { before, after } = outcome.backup;
+      const now = after ?? [];
+      const gone = backup.before.filter(({ id }) => !before.some((list) => list.id === id));
       setHistory((older) => older.map((entry) => rebase(entry, backup, now)));
       setRun(IDLE);
-      say(isLikedReordered(backup, now) ? `${success} Songs returned to Liked Songs are at its top.` : success);
+      say(
+        [
+          success,
+          ...gone.map(({ id }) => `${nameOf(id)} is gone, so it wasn’t restored.`),
+          ...(isLikedReordered(backup, now) ? ["Songs returned to Liked Songs are at its top."] : []),
+        ].join(" "),
+      );
     },
-    [service, onProgress, refresh, reportOutdated, say],
+    [service, nameOf, onProgress, refresh, reportOutdated, say],
   );
+
+  /** Saves that touched the same lists can't be undone once one of them couldn't be. */
+  const forget = useCallback((backup: Backup) => {
+    const ids = new Set(backup.before.map(({ id }) => id));
+    setHistory((now) => now.filter(({ before }) => !before.some(({ id }) => ids.has(id))));
+  }, []);
+
+  /** After an undo was refused: adds back the songs that are missing, and removes nothing. */
+  const addBack = useCallback(async () => {
+    if (run.status !== "outdated" || !run.backup) return;
+    const { backup } = run;
+    setRun({ status: "working", undoing: true, done: 0, total: 0 });
+    const outcome = await returnMissing(service, backup, onProgress);
+    if (outcome.status === "outdated") return reportOutdated(outcome.listIds, backup);
+    await refresh(null);
+    if (outcome.status === "stopped") return setRun({ ...outcome, undoing: true });
+    const count = outcome.backup.writes.reduce((sum, { uris }) => sum + uris.length, 0);
+    forget(backup);
+    setRun(IDLE);
+    say(count > 0 ? `Added back ${songs(count)}.` : "Nothing was missing.");
+  }, [run, service, onProgress, refresh, reportOutdated, forget, say]);
 
   /** Undoes the last save. */
   const undo = useCallback(async () => {
@@ -195,8 +230,9 @@ export function useDesk(service: MusicService) {
       if (!run.undoing) setChanges([]);
       say("Left as it is. You can still undo it.");
     }
+    if (run.status === "outdated" && run.backup) forget(run.backup);
     setRun(IDLE);
-  }, [run, say]);
+  }, [run, forget, say]);
 
   return {
     library,
@@ -212,6 +248,7 @@ export function useDesk(service: MusicService) {
     save,
     undo,
     recover,
+    addBack,
     dismissProblem,
     say,
     hush: useCallback(() => setNotice(null), []),
