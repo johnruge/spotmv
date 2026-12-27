@@ -25,7 +25,7 @@ export function Stats({ name, list, onClose }: { name: string; list: TrackList; 
           {stats && `. The average song is ${formatTime(stats.averageMs)}`}.
         </p>
         {stats && stats.artists.length > 0 && (
-          <Bars title="Most songs" rows={stats.artists.map((artist) => [artist.name, artist.songs])} />
+          <Bars title="Top artists" rows={stats.artists.map((artist) => [artist.name, artist.songs])} />
         )}
         {stats && stats.decades.length > 0 && (
           <Bars title="Released in" rows={stats.decades.map(({ decade, songs }) => [`${decade}s`, songs])} />
