@@ -23,6 +23,16 @@
   font-weight: 600;
 }
 
+.home {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.help {
+  color: var(--quiet);
+  text-underline-offset: 0.2em;
+}
+
 .button {
   display: grid;
   place-items: center;

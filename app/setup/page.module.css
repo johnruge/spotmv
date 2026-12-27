@@ -137,7 +137,8 @@
 .sheet pre {
   margin: 0.625rem 0;
   padding: 0.875rem 1rem;
-  overflow-x: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
   border-radius: 0.75rem;
   background: rgb(0 0 0 / 0.28);
   font-size: 0.875rem;

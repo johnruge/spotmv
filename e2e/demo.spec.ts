@@ -99,6 +99,15 @@ test("a playlist opens as artists, and dragging one takes all their songs", asyn
   await expect(page.getByRole("list", { name: "Songs by SZA" }).getByRole("listitem")).toHaveCount(11);
 });
 
+test("a search in a short playlist still leaves its songs in reach", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await showSongs(page);
+  await pane(page, "Road trip").getByRole("button", { name: "Search Road trip" }).click();
+  await page.keyboard.type("be");
+  await songsIn(page, "Road trip").last().scrollIntoViewIfNeeded();
+  await expect(songsIn(page, "Road trip").last()).toBeInViewport({ ratio: 0.9 });
+});
+
 test("an artist found in a playlist can be dragged from the search", async ({ page }) => {
   await showSongs(page);
   await pane(page, "Slow Sunday").getByRole("button", { name: "Search Slow Sunday" }).click();
@@ -110,7 +119,7 @@ test("an artist found in a playlist can be dragged from the search", async ({ pa
 
 test("the pointer shows what to try next, and never gets in the way", async ({ page }) => {
   const hint = (text: string) => page.getByText(text).first();
-  await expect(hint("Drag an artist to another playlist")).toBeInViewport();
+  await expect(hint("Drag this to another playlist")).toBeInViewport();
   const artist = page.getByRole("list", { name: "Artists in Road trip" }).getByRole("button", { name: /^SZA/ });
   await drag(page, artist, pane(page, "New playlist"));
   await expect(pane(page, "New playlist")).toContainText("3 songs");

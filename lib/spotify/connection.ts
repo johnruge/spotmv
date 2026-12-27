@@ -2,8 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { MusicError } from "@/lib/music/service";
 import { exchangeCode, randomToken, refreshTokens, type Tokens } from "./auth";
 import { clientId } from "./config";
-import { HISTORY } from "./history-files";
-import { createRequest } from "./request";
+import { deleteOld, HISTORY } from "./history-files";
+import { createRequest, type Quota } from "./request";
 import { SpotifyMusicService } from "./service";
 import { deletePrivate, readPrivate, writePrivate } from "./storage";
 
@@ -16,6 +16,8 @@ interface Session extends Tokens {
 }
 
 interface State {
+  /** Outlasts a sign-in, because connecting again doesn't reset it. */
+  readonly quota: Quota;
   /** Undefined until the file has been read. */
   session?: Session | null;
   service?: SpotifyMusicService;
@@ -24,14 +26,17 @@ interface State {
 
 // Next.js can load this file more than once, and all of them have to share this.
 const shared = globalThis as { spotmvConnection?: State };
-const state = (shared.spotmvConnection ??= {});
+const state = (shared.spotmvConnection ??= { quota: { blockedUntil: 0 } });
 
 /** The user's Spotify, if the browser holds the id of the session. */
 export function connectionFor(sessionId: string | undefined): SpotifyMusicService | null {
-  state.session ??= readPrivate(FILE) as Session | null;
+  if (state.session === undefined) {
+    deleteOld();
+    state.session = readPrivate(FILE) as Session | null;
+  }
   const { session } = state;
   if (!clientId() || !session || !sessionId || !isSame(session.id, sessionId)) return null;
-  return (state.service ??= new SpotifyMusicService(createRequest(getToken), session.userId));
+  return (state.service ??= new SpotifyMusicService(createRequest(getToken, state.quota), session.userId));
 }
 
 /** Whether Spotify has agreed to changes. Only means something for a connected user. */
@@ -42,7 +47,7 @@ export function canEdit(): boolean {
 /** Finishes signing in. Returns the new session's id. */
 export async function connect(redirectUri: string, code: string, verifier: string): Promise<string> {
   const tokens = await exchangeCode(clientId()!, redirectUri, code, verifier);
-  const me = (await createRequest(async () => tokens.accessToken)({ path: "/me" })) as { id?: unknown } | null;
+  const me = (await createRequest(async () => tokens.accessToken, state.quota)({ path: "/me" })) as { id?: unknown } | null;
   if (typeof me?.id !== "string") throw new MusicError("unavailable", "Spotify didn't say who signed in");
   forgetSession();
   const session = { ...tokens, id: randomToken(), userId: me.id };

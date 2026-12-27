@@ -33,7 +33,7 @@ export class HistoryFiles implements HistoryStore {
 }
 
 /** For every account that was ever connected here, not just this one. */
-function deleteOld(): void {
+export function deleteOld(): void {
   for (const { name: folder } of listPrivate(HISTORY)) {
     for (const { name, changedAt } of listPrivate(folder)) {
       if (changedAt < Date.now() - KEPT_FOR) deletePrivate(name);

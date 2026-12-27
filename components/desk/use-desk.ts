@@ -12,6 +12,7 @@ import {
   type ReadList,
 } from "@/lib/music/apply";
 import { planReturn, withSave, type HistoryStore, type Save } from "@/lib/music/history";
+import type { Write } from "@/lib/music/plan";
 import type { Pending } from "@/lib/music/pending";
 import { LIKED_SONGS, MusicError, type MusicService } from "@/lib/music/service";
 import { listsIn, project, sameTracks, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
@@ -49,6 +50,8 @@ export type LibraryState =
 /** Asking to edit means leaving the page. This is how waiting changes get across. */
 export interface Permission {
   readonly granted: boolean;
+  /** The id of the request that Spotify just agreed to, if it did. */
+  readonly agreedTo: string | null;
   /** Changes that were waiting when the user left to be asked. */
   readonly pending: Pending | null;
   /** Leaves the page. Nothing after this runs. */
@@ -68,11 +71,14 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
   const [history, setHistory] = useState<readonly Backup[]>([]);
   const [saves, setSaves] = useState<readonly Save[]>([]);
   const [run, setRun] = useState<Run>(IDLE);
+  /** Whether what is shown may no longer be what Spotify has. */
+  const [stale, setStale] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const nextId = useRef(1);
   /** Whether to carry on with a save that stopped to ask Spotify. */
   const [resuming, setResuming] = useState(false);
   const pending = permission?.pending ?? null;
+  const agreedTo = permission?.agreedTo ?? null;
 
   const say = useCallback((text: string) => {
     setNotice({ id: nextId.current++, text });
@@ -92,10 +98,10 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
         }
         nextId.current = Math.max(0, ...waiting.map(({ id }) => id)) + 1;
         setChanges(waiting);
-        const isSame = Object.entries(seen).every(
+        const isSame = sameWrites(writesIn(project(loaded.lists, waiting)), pending.writes) && Object.entries(seen).every(
           ([id, uris]) => loaded.lists.get(id)!.items.map(({ track }) => track.uri).join() === uris.join(),
         );
-        if (!permission?.granted) say("Nothing was changed. Your changes are still waiting.");
+        if (agreedTo !== pending.id) say("Nothing was changed. Your changes are still waiting.");
         else if (isSame) setResuming(true);
         else say("A playlist was edited in the meantime. Review your changes again.");
       },
@@ -109,7 +115,7 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
     return () => {
       current = false;
     };
-  }, [service, pending, permission?.granted, say]);
+  }, [service, pending, agreedTo, say]);
 
   useEffect(() => {
     let current = true;
@@ -163,8 +169,10 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
       if (!after) {
         try {
           setLibrary({ status: "ready", ...(await readLibrary(service)) });
+          setStale(false);
         } catch {
           // Keep showing what was there. Saving checks it against the service anyway.
+          setStale(true);
         }
         return;
       }
@@ -235,7 +243,12 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
         ...projection.steps.flatMap(({ plan }) => plan.writes.map(({ listId }) => listId)),
       ]);
       const uris = (id: string) => library.lists.get(id)!.items.map(({ track }) => track.uri);
-      permission.ask({ changes, seen: Object.fromEntries([...ids].map((id) => [id, uris(id)])) });
+      permission.ask({
+        id: crypto.randomUUID(),
+        changes,
+        writes: writesIn(projection),
+        seen: Object.fromEntries([...ids].map((id) => [id, uris(id)])),
+      });
       return false;
     }
     setRun({ status: "working", undoing: false, done: 0, total: 0 });
@@ -276,7 +289,7 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
   const putBack = useCallback(
     async (backup: Backup, success: string) => {
       setRun({ status: "working", undoing: true, done: 0, total: 0 });
-      const record = recorder(["Undid a save"]);
+      const record = recorder([undoing(backup, saves)]);
       const outcome = await undoBackup(service, backup, onProgress, record.start);
       if (outcome.status !== "outdated") await record.finish(outcome.backup?.after);
       if (outcome.status === "outdated") return reportOutdated(outcome.listIds, backup);
@@ -297,7 +310,7 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
         ].join(" "),
       );
     },
-    [service, nameOf, recorder, onProgress, refresh, reportOutdated, say],
+    [service, nameOf, saves, recorder, onProgress, refresh, reportOutdated, say],
   );
 
   /** Has everything as it was before an earlier save. That's kept as a save too. */
@@ -382,6 +395,7 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
     /** Whether Spotify will ask before the next save. */
     willAsk: permission !== null && !permission.granted,
     saves,
+    stale,
     goBack,
     nameOf,
     stage,
@@ -395,6 +409,25 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
     say,
     hush: useCallback(() => setNotice(null), []),
   };
+}
+
+/** Names the save that a backup came from, so the history says what was undone. */
+function undoing(backup: Backup, saves: readonly Save[]): string {
+  const uris = ({ items }: ReadList) => items.map(({ track }) => track.uri).join();
+  const from = saves.find(({ lists }) =>
+    backup.before.every((list) => lists.some(({ id, before }) => id === list.id && before.join() === uris(list))),
+  );
+  return from?.what[0] ? `Undid: ${from.what[0]}`.slice(0, 500) : "Undid a save";
+}
+
+function writesIn({ steps }: Projection): readonly Write[] {
+  return steps.flatMap(({ plan }) => plan.writes);
+}
+
+function sameWrites(a: readonly Write[], b: readonly Write[]): boolean {
+  const list = (writes: readonly Write[]) =>
+    JSON.stringify(writes.map(({ kind, listId, uris, position }) => [kind, listId, uris, position ?? null]));
+  return list(a) === list(b);
 }
 
 export type DeskState = ReturnType<typeof useDesk>;

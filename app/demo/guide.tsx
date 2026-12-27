@@ -2,12 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import type { Progress } from "@/components/desk/desk";
+import { LIKED_SONGS } from "@/lib/music/service";
 import styles from "./guide.module.css";
 
 interface Step {
   readonly says: string;
-  /** For a touch screen, where dragging starts with a long press. */
-  readonly saysTouch?: string;
   /** What the pointer goes to first, and where it takes it, if it drags. */
   readonly from: string;
   readonly to?: string;
@@ -15,8 +14,7 @@ interface Step {
 
 const STEPS: Record<Progress, Step | null> = {
   start: {
-    says: "Drag an artist to another playlist",
-    saysTouch: "Hold an artist, then drag",
+    says: "Drag this to another playlist",
     from: '[data-slot] button[data-uris], [data-slot] [data-uri]',
     to: "[data-drop-list]",
   },
@@ -27,6 +25,8 @@ const STEPS: Record<Progress, Step | null> = {
 
 /** How long after the last touch or click the pointer comes back. */
 const QUIET = 3500;
+/** How far into something tall the pointer goes. */
+const REACH = 240;
 
 /**
  * A pointer that acts out the next thing to try, over and over until it's been
@@ -80,7 +80,8 @@ export function Guide({ progress }: { progress: Progress }) {
         </svg>
         <p>
           <span className={styles.mouse}>{step.says}</span>
-          <span className={styles.touch}>{step.saysTouch ?? step.says}</span>
+          {/* On a touch screen, dragging starts with a long press. */}
+          <span className={styles.touch}>{step.to ? "Hold, then drag it to a playlist" : step.says}</span>
         </p>
       </div>
     </div>
@@ -103,17 +104,21 @@ function findRoute({ from, to }: Step): Route | null {
   );
   // An open playlist is easier to see than its row in the library, and an empty one best of all.
   const open = others.filter((list) => list.dataset.slot);
-  const target = open.find((list) => !list.querySelector("[data-uri], [data-uris]")) ?? open[0] ?? others[0];
+  const target =
+    open.find((list) => !list.querySelector("[data-uri], [data-uris]")) ??
+    open[0] ??
+    others.find((list) => list.dataset.dropList !== LIKED_SONGS);
   return target ? { source, from: source.getBoundingClientRect(), target: target.getBoundingClientRect() } : null;
 }
 
-/** Whether most of it can be seen, so that the pointer never goes off the screen. */
+/** Whether the part the pointer goes to can be seen. */
 function isInView(element: HTMLElement): boolean {
   const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
   if (width === 0 || height === 0) return false;
   const x = (left + right) / 2;
-  const y = Math.min((top + bottom) / 2, top + 200);
-  return x > 0 && x < window.innerWidth && y > 0 && y < window.innerHeight;
+  const y = Math.min((top + bottom) / 2, top + REACH);
+  // Something else on top, or scrolled out of its box, and this isn't what's found there.
+  return element.contains(document.elementFromPoint(x, y));
 }
 
 /** Dialogs and menus have the user's attention already. */
@@ -121,7 +126,7 @@ function isBusy(): boolean {
   return (
     document.hidden ||
     document.documentElement.hasAttribute("data-dragging") ||
-    document.querySelector("dialog[open], [popover]:popover-open, input:focus") !== null
+    document.querySelector("dialog[open], [popover]:popover-open, input:focus, [data-dragging]") !== null
   );
 }
 
@@ -138,9 +143,9 @@ async function play(layer: HTMLElement, { source, from, target }: Route, signal:
   const stop = () => running.forEach((animation) => animation.cancel());
   signal.addEventListener("abort", stop);
 
-  const start = { x: from.left + from.width / 2, y: from.top + Math.min(from.height / 2, 70) };
+  const start = { x: from.left + from.width / 2, y: from.top + Math.min(from.height / 2, REACH) };
   const at = ({ x, y }: { x: number; y: number }) => `translate(${x}px, ${y}px)`;
-  const end = target && { x: target.left + target.width / 2, y: target.top + Math.min(target.height / 2, 260) };
+  const end = target && { x: target.left + target.width / 2, y: target.top + Math.min(target.height / 2, REACH) };
   // The words sit under the pointer, moved over if they'd leave the screen on the way.
   const half = hand.querySelector("p")!.offsetWidth / 2 + 12;
   const xs = [start.x, end?.x ?? start.x];

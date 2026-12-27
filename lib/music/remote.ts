@@ -15,8 +15,8 @@ export class RemoteMusicService implements MusicService {
     return call(`/api/playlists/${id}`);
   }
 
-  listItems(id: string, offset = 0): Promise<Page<PlaylistItem>> {
-    return call(`/api/playlists/${id}/items?offset=${offset}`);
+  listItems(id: string, offset = 0, fresh = false): Promise<Page<PlaylistItem>> {
+    return call(`/api/playlists/${id}/items?offset=${offset}${fresh ? "&fresh" : ""}`);
   }
 
   addTracks(id: string, uris: readonly string[], position?: number): Promise<void> {

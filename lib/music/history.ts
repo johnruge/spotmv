@@ -130,7 +130,7 @@ function isSaveId(value: unknown): value is string {
 }
 
 function isUris(value: unknown): boolean {
-  return isArray(value, 20_000, (uri) => typeof uri === "string" && URI.test(uri));
+  return isArray(value, 100_000, (uri) => typeof uri === "string" && URI.test(uri));
 }
 
 function isArray(value: unknown, most: number, check: (entry: unknown) => boolean): boolean {

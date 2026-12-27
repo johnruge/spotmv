@@ -13,6 +13,7 @@ export function History({
   saves,
   lists,
   waiting,
+  stale,
   onGoBack,
   onClose,
 }: {
@@ -20,6 +21,8 @@ export function History({
   lists: Lists;
   /** Whether changes are waiting, which going back would make no sense of. */
   waiting: boolean;
+  /** Whether the playlists couldn't be read again, so going back can't be worked out. */
+  stale: boolean;
   onGoBack(save: Save): void;
   onClose(): void;
 }) {
@@ -38,6 +41,7 @@ export function History({
         <p className={styles.empty}>Each time you apply changes, it’s kept here for 30 days so you can go back.</p>
       ) : (
         <div className={review.content}>
+          {stale && <p className={styles.note}>Your playlists couldn’t be read again. Reload the page before going back.</p>}
           {waiting && <p className={styles.note}>Apply or discard your waiting changes before going back.</p>}
           <ol className={styles.saves}>
             {saves.map((save) => (
@@ -53,7 +57,7 @@ export function History({
                 <button
                   type="button"
                   className={buttons.quiet}
-                  disabled={waiting}
+                  disabled={waiting || stale}
                   aria-label={`Go back to before: ${save.what[0] ?? "this save"}`}
                   onClick={() => setPicked(save)}
                 >
@@ -85,6 +89,12 @@ function Confirm({
   return (
     <>
       <div className={review.content}>
+        {save.what[0] && (
+          <p className={styles.note}>
+            Undoes “{save.what[0]}”{save.what.length > 1 && ` and ${save.what.length - 1} more`}
+            {saves.some(({ at }) => at > save.at) && ", and every save after it"}.
+          </p>
+        )}
         {changed.length > 0 ? (
           <table className={review.table}>
             <thead>
@@ -116,7 +126,7 @@ function Confirm({
         ))}
       </div>
       <footer className={review.footer}>
-        <p>Undoes everything done to these playlists since, in Spotify too. You can come back from this as well.</p>
+        <p>Any other edits to these playlists since then go too. You can come back from this as well.</p>
         <div className={styles.choices}>
           <button type="button" className={buttons.quiet} onClick={onCancel}>
             Cancel

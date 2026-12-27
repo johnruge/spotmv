@@ -108,9 +108,12 @@ export default function SetupPage() {
               <dt>What going back can’t restore</dt>
               <dd>
                 Songs that return to Liked Songs go to the top, and songs that were removed and added
-                back get a new date added. Playlists with local files can’t be sorted, because Spotify can’t
-                add those files back.
+                back get a new date added.
               </dd>
+            </div>
+            <div>
+              <dt>Playlists with local files can’t be sorted</dt>
+              <dd>Spotify can’t add those files back, so spotmv leaves them where they are.</dd>
             </div>
             <div>
               <dt>Only your own playlists</dt>

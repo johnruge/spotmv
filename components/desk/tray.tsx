@@ -38,11 +38,11 @@ export function Tray({
           <p className={styles.hint}>
             {suggestion ? (
               <>
-                New here? Search for{" "}
+                Drag an artist to another playlist, or search for{" "}
                 <button type="button" onClick={onSuggestion}>
                   {suggestion}
                 </button>{" "}
-                and drag the artist onto a playlist.
+                to gather every song.
               </>
             ) : (
               "Drag songs between playlists. Nothing is saved until you apply it."

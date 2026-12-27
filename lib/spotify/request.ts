@@ -13,17 +13,24 @@ export interface Call {
   readonly body?: unknown;
 }
 
+/** When Spotify may be asked again, in milliseconds since 1970. */
+export interface Quota {
+  blockedUntil: number;
+}
+
 export type SpotifyRequest = (call: Call) => Promise<unknown>;
 
 /** Sends requests to Spotify, a few at a time, and stops completely once the quota is used up. */
-export function createRequest(getToken: (rejected?: string) => Promise<string>): SpotifyRequest {
+export function createRequest(
+  getToken: (rejected?: string) => Promise<string>,
+  quota: Quota = { blockedUntil: 0 },
+): SpotifyRequest {
   let running = 0;
   const waiting: (() => void)[] = [];
-  let blockedUntil = 0;
 
   async function send(call: Call, attempt = 0, rejected?: string): Promise<unknown> {
     // Asking again would only make the wait longer.
-    if (Date.now() < blockedUntil) throw quotaError(blockedUntil);
+    if (Date.now() < quota.blockedUntil) throw quotaError(quota.blockedUntil);
     const token = await getToken(rejected);
     const response = await fetchFrom(call, token);
     if (response.status === 401) {
@@ -38,8 +45,8 @@ export function createRequest(getToken: (rejected?: string) => Promise<string>):
         return send(call, attempt + 1, rejected);
       }
       // Without a time from Spotify, an hour is a careful guess.
-      blockedUntil = Date.now() + (seconds || 3600) * 1000;
-      throw quotaError(blockedUntil);
+      quota.blockedUntil = Date.now() + (seconds || 3600) * 1000;
+      throw quotaError(quota.blockedUntil);
     }
     if (!response.ok) throw new MusicError(codeFor(response.status), `Spotify answered ${response.status}`);
     const text = await response.text();

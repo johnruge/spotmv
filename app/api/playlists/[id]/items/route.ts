@@ -4,7 +4,8 @@ import { answer, readId, readOffset, readWrite } from "@/lib/spotify/routes";
 type Context = RouteContext<"/api/playlists/[id]/items">;
 
 export function GET(request: NextRequest, { params }: Context) {
-  return answer(request, async (service) => service.listItems(readId((await params).id), readOffset(request)));
+  const fresh = request.nextUrl.searchParams.has("fresh");
+  return answer(request, async (service) => service.listItems(readId((await params).id), readOffset(request), fresh));
 }
 
 export function POST(request: NextRequest, { params }: Context) {
