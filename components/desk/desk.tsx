@@ -40,14 +40,16 @@ interface Props {
   readonly suggestion?: string;
   /** Told each time that changes. */
   readonly onProgress?: (progress: Progress) => void;
+  /** Told which playlists are open, each time that changes. */
+  readonly onOpen?: (slots: Slots) => void;
   /** Extra controls for the end of the top bar. */
   readonly children?: ReactNode;
 }
 
 /** The whole editing screen. It works with any MusicService. */
-export function Desk({ service, history, permission, initialOpen, suggestion, onProgress, children }: Props) {
-  const desk = useDesk(service, history, permission ?? null);
+export function Desk({ service, history, permission, initialOpen, suggestion, onProgress, onOpen, children }: Props) {
   const [chosen, setSlots] = useState<Slots | null>(initialOpen ?? null);
+  const desk = useDesk(service, history, permission ?? null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const { library, projection, stage, say } = desk;
   const slots = useMemo(() => {
@@ -58,6 +60,10 @@ export function Desk({ service, history, permission, initialOpen, suggestion, on
   const progress: Progress =
     desk.changes.length > 0 ? "waiting" : desk.canUndo ? "saved" : desk.saves.length > 0 ? "done" : "start";
   useEffect(() => onProgress?.(progress), [onProgress, progress]);
+
+  useEffect(() => {
+    if (chosen) onOpen?.(chosen);
+  }, [onOpen, chosen]);
 
   function check(payload: Payload, target: Target): string | null {
     if (target.kind === "slot" || payload.kind === "playlist") return null;

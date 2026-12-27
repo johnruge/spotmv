@@ -14,7 +14,7 @@ async function connect(page: Page): Promise<void> {
 
   // Someone else's link back to us doesn't sign anyone in.
   await page.goto(`${MINE}/callback?code=invented&state=guessed`);
-  await expect(page.getByRole("alert").first()).toContainText("couldn’t be reached");
+  await expect(page.getByRole("alert").first()).toContainText("connection dropped");
 
   const again = await page.request.get(`${MINE}/connect`, { maxRedirects: 0 });
   const state = new URL(again.headers().location!).searchParams.get("state");
@@ -59,10 +59,13 @@ test("connecting, moving an artist for real, going back and disconnecting", asyn
   await expect(page.getByRole("region", { name: "Long drive" })).toContainText("65 songs");
   await expect(page.getByRole("region", { name: "Short walk" })).toContainText("71 songs");
 
+  await expect(page.getByRole("region", { name: "Short walk" }).getByRole("button", { name: /^The Odds 68 songs/ })).toBeVisible();
+
   // The history outlasts the page, and going back can itself be gone back from.
   for (const [length, count] of [["130 songs", 1], ["65 songs", 2]] as const) {
     await page.getByRole("button", { name: "History" }).click();
     await expect(page.getByRole("button", { name: /^Go back to before:/ })).toHaveCount(count);
+    await expect(page.getByText("may not have finished")).toHaveCount(0);
     await page.getByRole("button", { name: /^Go back to before:/ }).first().click();
     await page.getByRole("dialog", { name: "Go back" }).getByRole("button", { name: "Go back" }).click();
     await expect(page.getByRole("status")).toContainText("Back to before");

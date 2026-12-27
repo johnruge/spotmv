@@ -289,7 +289,7 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
   const putBack = useCallback(
     async (backup: Backup, success: string) => {
       setRun({ status: "working", undoing: true, done: 0, total: 0 });
-      const record = recorder(["Undid a save"]);
+      const record = recorder([undoing(backup, saves)]);
       const outcome = await undoBackup(service, backup, onProgress, record.start);
       if (outcome.status !== "outdated") await record.finish(outcome.backup?.after);
       if (outcome.status === "outdated") return reportOutdated(outcome.listIds, backup);
@@ -310,7 +310,7 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
         ].join(" "),
       );
     },
-    [service, nameOf, recorder, onProgress, refresh, reportOutdated, say],
+    [service, nameOf, saves, recorder, onProgress, refresh, reportOutdated, say],
   );
 
   /** Has everything as it was before an earlier save. That's kept as a save too. */
@@ -409,6 +409,15 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
     say,
     hush: useCallback(() => setNotice(null), []),
   };
+}
+
+/** Names the save that a backup came from, so the history says what was undone. */
+function undoing(backup: Backup, saves: readonly Save[]): string {
+  const uris = ({ items }: ReadList) => items.map(({ track }) => track.uri).join();
+  const from = saves.find(({ lists }) =>
+    backup.before.every((list) => lists.some(({ id, before }) => id === list.id && before.join() === uris(list))),
+  );
+  return from?.what[0] ? `Undid: ${from.what[0]}`.slice(0, 500) : "Undid a save";
 }
 
 function writesIn({ steps }: Projection): readonly Write[] {

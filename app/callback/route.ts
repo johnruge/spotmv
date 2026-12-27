@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   if (!state || !verifier || searchParams.get("state") !== state) return finish({ problem: "unavailable" });
   // Checked after the state, so another website can't use up the tries.
-  if (isTooOften()) return new NextResponse("Too many tries. Wait a minute.", { status: 429 });
+  if (isTooOften()) return finish({ problem: "too_often" });
   if (!code || code.length > 2000) return finish({ problem: "cancelled" });
 
   try {

@@ -13,6 +13,7 @@ export interface Pending {
 }
 
 const KEY = "spotmv-pending";
+const OPEN = "spotmv-open";
 
 export function keepPending(pending: Pending): void {
   sessionStorage.setItem(KEY, JSON.stringify(pending));
@@ -24,6 +25,21 @@ export function readPending(): Pending | null {
     return JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Pending | null;
   } catch {
     return null;
+  }
+}
+
+/** Which playlists are open, so that they still are after a reload or a visit to Spotify. */
+export function keepOpen(ids: readonly (string | null)[]): void {
+  sessionStorage.setItem(OPEN, JSON.stringify(ids));
+}
+
+export function readOpen(): readonly (string | null)[] | undefined {
+  if (typeof sessionStorage === "undefined") return undefined;
+  try {
+    const ids: unknown = JSON.parse(sessionStorage.getItem(OPEN) ?? "null");
+    return Array.isArray(ids) && ids.length > 0 ? ids : undefined;
+  } catch {
+    return undefined;
   }
 }
 

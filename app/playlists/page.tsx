@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { reason } from "@/components/desk/words";
 import { Brand } from "@/components/ui/brand";
@@ -30,7 +31,9 @@ export default async function PlaylistsPage({ searchParams }: PageProps<"/playli
   const code = PROBLEMS.find((known) => known === problem);
   return (
     <main className={styles.page}>
-      <Brand />
+      <Link href="/" className={styles.home} aria-label="spotmv home">
+        <Brand />
+      </Link>
       <h1>Connect your Spotify</h1>
       <p>
         Your sign-in is encrypted and stays on this computer. spotmv can only
@@ -41,9 +44,17 @@ export default async function PlaylistsPage({ searchParams }: PageProps<"/playli
           {reason(new MusicError(code, ""))}
         </p>
       )}
+      {problem === "too_often" && (
+        <p role="alert" className={styles.problem}>
+          That’s a lot of tries. Wait a minute, then connect again.
+        </p>
+      )}
       <a href="/connect" className={buttons.primary}>
         Connect Spotify
       </a>
+      <Link href="/setup" className={styles.help}>
+        Set-up help
+      </Link>
     </main>
   );
 }

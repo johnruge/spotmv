@@ -45,7 +45,7 @@ function api(method, path, query, body) {
     const uris = query.get("uris").split(",");
     if (uris.length > 40) return json({}, 400);
     liked = liked.filter(({ item }) => !uris.includes(item.uri));
-    if (method === "PUT") liked = [...uris.map((uri) => track(Number(uri.split(":t")[1]))), ...liked];
+    if (method === "PUT") liked = [...uris.map((uri) => track(Number(uri.split(":t").at(-1)))), ...liked];
     return new Response(null, { status: 200 });
   }
   const [, id, items] = /^\/playlists\/(\w+)(\/items)?$/.exec(path) ?? [];
@@ -57,7 +57,7 @@ function api(method, path, query, body) {
 
   const uris = body.uris ?? body.items.map(({ uri }) => uri);
   if (uris.length > 100) return json({}, 400);
-  const added = uris.map((uri) => track(Number(uri.split(":t")[1])));
+  const added = uris.map((uri) => track(Number(uri.split(":t").at(-1))));
   if (method === "POST") playlist.items = playlist.items.toSpliced(body.position ?? playlist.items.length, 0, ...added);
   if (method === "PUT") playlist.items = added;
   if (method === "DELETE") playlist.items = playlist.items.filter(({ item }) => !uris.includes(item.uri));

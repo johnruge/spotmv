@@ -15,7 +15,7 @@ export function GET(request: NextRequest) {
   if (["cross-site", "same-site"].includes(request.headers.get("sec-fetch-site") ?? "")) {
     return new NextResponse(null, { status: 404 });
   }
-  if (isTooOften()) return new NextResponse("Too many tries. Wait a minute.", { status: 429 });
+  if (isTooOften()) return NextResponse.redirect(`${origin}/playlists?problem=too_often`);
 
   const edit = request.nextUrl.searchParams.get("edit");
   const asked = edit && /^[0-9a-f-]{36}$/.test(edit) ? edit : "";
