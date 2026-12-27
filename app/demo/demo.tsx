@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Desk } from "@/components/desk/desk";
+import { Desk, type Progress } from "@/components/desk/desk";
 import { Popover } from "@/components/desk/popover";
 import { DEMO_LIBRARY, DEMO_OPEN } from "@/lib/music/demo-library";
 import { MemoryHistory } from "@/lib/music/history";
 import { FakeMusicService } from "@/lib/music/fake";
 import styles from "./demo.module.css";
+import { Guide } from "./guide";
 
 /** Real requests take time, so the demo's do too. */
 class UnhurriedFake extends FakeMusicService {
@@ -35,6 +36,8 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 70));
  */
 export function Demo() {
   const [{ service, history, visit }, setVisit] = useState(() => startVisit(0));
+  const [progress, setProgress] = useState<Progress>("start");
+  const [guided, setGuided] = useState(true);
 
   return (
     <Desk
@@ -43,10 +46,14 @@ export function Demo() {
       history={history}
       initialOpen={DEMO_OPEN}
       suggestion="SZA"
+      onProgress={setProgress}
     >
       <div className={styles.demo}>
         <Link href="/setup">Use your own playlists</Link>
         <Popover label="Demo options" icon="flask" className={styles.button}>
+          <button type="button" onClick={() => setGuided(!guided)}>
+            {guided ? "Hide the pointer" : "Show me what to do"}
+          </button>
           <button type="button" onClick={() => service.failAfterWrites(1)}>
             Drop the connection halfway
           </button>
@@ -60,6 +67,7 @@ export function Demo() {
           <Link href="/setup">Use your own playlists</Link>
         </Popover>
       </div>
+      {guided && <Guide progress={progress} />}
     </Desk>
   );
 }

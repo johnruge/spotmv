@@ -25,6 +25,9 @@ import { changesCount, describe, reason } from "./words";
 const HELP_ID = "song-list-help";
 const NOT_YOURS = "You can only add to your own playlists";
 
+/** How far someone has come: nothing changed yet, changes waiting, saved, or saved and undone. */
+export type Progress = "start" | "waiting" | "saved" | "done";
+
 interface Props {
   readonly service: MusicService;
   /** Where saves are kept, to go back to. */
@@ -35,12 +38,14 @@ interface Props {
   readonly initialOpen?: Slots;
   /** An artist worth searching for, to show how it works. */
   readonly suggestion?: string;
+  /** Told each time that changes. */
+  readonly onProgress?: (progress: Progress) => void;
   /** Extra controls for the end of the top bar. */
   readonly children?: ReactNode;
 }
 
 /** The whole editing screen. It works with any MusicService. */
-export function Desk({ service, history, permission, initialOpen, suggestion, children }: Props) {
+export function Desk({ service, history, permission, initialOpen, suggestion, onProgress, children }: Props) {
   const desk = useDesk(service, history, permission ?? null);
   const [chosen, setSlots] = useState<Slots | null>(initialOpen ?? null);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -49,6 +54,10 @@ export function Desk({ service, history, permission, initialOpen, suggestion, ch
     if (chosen || library.status !== "ready") return chosen ?? [null, null, null];
     return resize(library.playlists.filter(({ owned }) => owned).map(({ id }) => id).slice(0, 3), 3);
   }, [chosen, library]);
+
+  const progress: Progress =
+    desk.changes.length > 0 ? "waiting" : desk.canUndo ? "saved" : desk.saves.length > 0 ? "done" : "start";
+  useEffect(() => onProgress?.(progress), [onProgress, progress]);
 
   function check(payload: Payload, target: Target): string | null {
     if (target.kind === "slot" || payload.kind === "playlist") return null;
