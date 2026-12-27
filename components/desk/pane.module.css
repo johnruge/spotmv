@@ -282,10 +282,13 @@
 }
 
 .columns button:last-child {
-  /* Room for the arrow, so that the others stay put when it appears. */
+  /* As wide as the times. The arrow spills to the left, so the others stay put when it appears. */
+  display: flex;
   flex: none;
-  width: 3.25rem;
-  text-align: right;
+  justify-content: flex-end;
+  width: 1.75rem;
+  overflow: visible;
+  white-space: pre;
 }
 
 .columns button:not(:disabled):hover {
