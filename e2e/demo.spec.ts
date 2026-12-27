@@ -81,7 +81,8 @@ test("an artist can be gathered with only the keyboard", async ({ page }) => {
 
   await expect(songsIn(page, "New playlist")).toHaveCount(20);
   await expect(page.getByRole("region", { name: "Search results" })).toBeHidden();
-  await expect(page.getByLabel("Search every playlist")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pane(page, "New playlist")).toContainText("0 songs");
 });
 
 test("someone else's playlist refuses songs", async ({ page }) => {

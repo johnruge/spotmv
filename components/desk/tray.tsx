@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icons";
 import { LIKED_SONGS } from "@/lib/music/service";
 import type { Lists, Step } from "@/lib/music/staging";
 import styles from "./tray.module.css";
-import { changesCount, describe } from "./words";
+import { changesCount, describe, describeBriefly } from "./words";
 
 /** The changes that are waiting on the left, and what to do about them in the middle. */
 export function Tray({
@@ -65,7 +65,7 @@ export function Tray({
       <div key={steps.length} className={styles.latest}>
         <Mosaic albums={albumsOf(lists.get(listId)?.items ?? [])} liked={listId === LIKED_SONGS} />
         <p>
-          <b title={describe(last, nameOf)}>{describe(last, nameOf)}</b>
+          <b title={describe(last, nameOf)}>{describeBriefly(last, nameOf)}</b>
           <small>
             {steps.length > 1 && `and ${steps.length - 1} more. `}
             Not saved yet

@@ -21,6 +21,8 @@
 }
 
 .toolbar button[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--green);
 }
 
@@ -33,6 +35,11 @@
   height: 1.25rem;
   margin: 0 0.375rem;
   background: var(--line-strong);
+}
+
+/* Only seen in high contrast mode, which removes backgrounds and shadows. */
+.toolbar button[aria-pressed="true"]:not(:focus-visible) {
+  outline: 1px solid transparent;
 }
 
 /* A phone shows one playlist at a time, so there is nothing to arrange. */

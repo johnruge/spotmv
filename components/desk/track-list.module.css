@@ -30,6 +30,14 @@
   background: var(--green-soft);
 }
 
+/* High contrast mode removes backgrounds. */
+@media (forced-colors: active) {
+  .row[aria-selected="true"] {
+    padding-left: 0.25rem;
+    border-left: 0.25rem solid Highlight;
+  }
+}
+
 /* Neighbours that are both selected read as one block. */
 .row[aria-selected="true"] + .row[aria-selected="true"] {
   border-top-left-radius: 0;

@@ -62,6 +62,20 @@
     clip-path: inset(50%);
   }
 
+  /* The mouse gets the name as a tooltip, and the keyboard gets it here. */
+  .library[data-narrow] .list button:focus-visible > :nth-child(2) {
+    position: fixed;
+    left: 5.25rem;
+    z-index: 5;
+    width: auto;
+    height: auto;
+    padding: 0.375rem 0.75rem;
+    clip-path: none;
+    border-radius: 0.5rem;
+    background: var(--surface);
+    box-shadow: var(--float);
+  }
+
   .library[data-narrow] .sort,
   .library[data-narrow] .list button > svg {
     display: none;

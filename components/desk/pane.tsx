@@ -70,6 +70,8 @@ export function Pane(props: PaneProps) {
     setFilter("");
     setFinding(false);
   };
+  // With nothing left to look through, start afresh when songs come back.
+  if (finding && all.length === 0) stopFinding();
 
   return (
     <section

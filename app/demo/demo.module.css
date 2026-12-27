@@ -2,6 +2,10 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
+}
+
+/* Only the label, not the note inside the menu. */
+.demo > p {
   color: var(--quiet);
   font-size: 0.8125rem;
   white-space: nowrap;
@@ -13,6 +17,7 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 0.5rem;
+  color: var(--quiet);
 }
 
 .button:hover {
@@ -26,9 +31,9 @@
   }
 }
 
-/* On a tablet the view controls need the room. */
-@media (min-width: 47.5625rem) and (max-width: 58rem) {
-  .demo p {
+/* On a tablet, and on the smallest phones, the bar needs the room. */
+@media (min-width: 47.5625rem) and (max-width: 58rem), (max-width: 22rem) {
+  .demo > p {
     display: none;
   }
 }

@@ -15,13 +15,13 @@
   grid-template-columns: 4.5rem minmax(0, 1fr);
 }
 
-/* The search sits in the middle of the window, whatever is either side of it. */
+/* The search sits in the middle, and gives way when the sides need the room. */
 .top {
   position: relative;
   z-index: 10;
   display: grid;
   grid-area: top;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 36rem) minmax(max-content, 1fr);
   align-items: center;
   gap: 1rem;
   min-height: 2.5rem;
@@ -174,7 +174,7 @@
   }
 
   .top {
-    grid-template: "brand extra" auto "search search" auto / 1fr auto;
+    grid-template: "brand extra" auto "search search" auto / minmax(0, 1fr) auto;
     gap: 0.25rem 1rem;
   }
 

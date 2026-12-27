@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type Ref } from "react";
 import { albumsOf, Cover } from "@/components/ui/cover";
 import { SearchField } from "@/components/ui/search-field";
 import { artistsIn, searchLibrary, type ArtistMatch } from "@/lib/music/search";
@@ -37,12 +37,18 @@ export function Search({
 }) {
   const { playlists, lists } = library;
   const wrapper = useRef<HTMLDivElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const beginDrag = useBeginDrag();
   const everyone = useMemo(() => artistsIn([...lists.values()]), [lists]);
   const found = useMemo(() => searchLibrary(playlists, lists, query), [playlists, lists, query]);
   const isSearching = query.trim() !== "";
   const artists = isSearching ? found.artists : everyone;
   const nothing = artists.length + found.songs.length + found.playlists.length === 0;
+
+  // The best matches come first, so a new search starts from the top.
+  useLayoutEffect(() => {
+    results.current?.scrollTo(0, 0);
+  }, [query]);
 
   useEffect(() => {
     if (!open) return;
@@ -82,10 +88,9 @@ export function Search({
   }
 
   return (
-    <div ref={wrapper} className={styles.search} tabIndex={-1} data-focus-home onKeyDown={onKeyDown}>
+    <div ref={wrapper} className={styles.search} tabIndex={-1} onKeyDown={onKeyDown}>
       <SearchField
         inputRef={inputRef}
-        data-first-focus
         label="Search every playlist"
         placeholder="Search artists, songs and playlists"
         value={query}
@@ -98,11 +103,16 @@ export function Search({
         {!isSearching && <kbd aria-hidden="true">/</kbd>}
       </SearchField>
       <p className="visually-hidden" aria-live="polite">
-        {open && isSearching && `Found ${artists.length === 1 ? "1 artist" : `${artists.length} artists`} and ${songs(found.songs.length)}`}
+        {open &&
+          isSearching &&
+          (nothing
+            ? "Nothing matches"
+            : `Found ${artists.length === 1 ? "1 artist" : `${artists.length} artists`}, ${countPlaylists(found.playlists.length)} and ${songs(found.songs.length)}`)}
       </p>
 
       {/* Hidden rather than removed: a drag that began on a result must not end. */}
       <div
+        ref={results}
         className={styles.results}
         role="region"
         aria-label="Search results"

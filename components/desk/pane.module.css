@@ -311,6 +311,13 @@
   }
 }
 
+/* What's changing matters more than how long it lasts. */
+@container pane (max-width: 24rem) {
+  .delta ~ .length {
+    display: none;
+  }
+}
+
 /* The name matters more than the picture. */
 @container pane (max-width: 17rem) {
   .length,

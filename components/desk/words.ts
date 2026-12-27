@@ -60,6 +60,14 @@ export function describe({ change, plan, songs: count }: Step, nameOf: (id: stri
   }
 }
 
+/** The same in as little room as possible, for the bar at the bottom. */
+export function describeBriefly(step: Step, nameOf: (id: string) => string): string {
+  const { change, songs: count } = step;
+  if (!("to" in change)) return describe(step, nameOf);
+  const copy = change.kind === "copy" || (change.kind === "collect" && change.copy);
+  return `${copy ? "Copy" : "Move"} ${songs(count)} to ${nameOf(change.to)}`;
+}
+
 function sourceCount({ writes }: Step["plan"]): number {
   return new Set(writes.filter(({ kind }) => kind === "remove").map(({ listId }) => listId)).size;
 }

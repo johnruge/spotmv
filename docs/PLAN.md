@@ -73,12 +73,14 @@ steps that happen outside the code.
   running on the fake data at `/demo`. (needs 02)
 - [x] **06 Drag and drop.** Up to six playlists at once, and a search across all
   of them. Drag one song, several, or a whole artist. Changes collect in a tray.
-  Everything also works by keyboard. Includes the visual design: light and
-  plain, one green, and drawn artwork instead of real covers. (needs 03, 05)
+  Everything also works by keyboard. Includes drawn artwork
+  instead of real covers. (needs 03, 05)
 - [x] **07 Review, confirm, undo.** Show exact before and after counts, apply,
   save the backup, undo. Test a failure halfway through. (needs 06)
 - [x] **08 Landing page.** Explains the project, leads with the demo, and says
   how it was built. (can run alongside 06 and 07)
+- [x] **08b Lighter design.** A white, plainer look, search along the top, and
+  the waiting changes and view controls along the bottom. (needs 06, 08)
 
 **Checkpoint:** share the demo link. Decide what to change before stage 2.
 

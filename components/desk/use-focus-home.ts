@@ -21,7 +21,9 @@ export function useFocusHome(): void {
 
   // After every render, because any of them can remove a button.
   useEffect(() => {
-    if (document.activeElement !== document.body || !last.current) return;
+    // Something made inert keeps focus for a moment, until the browser notices.
+    const active = document.activeElement;
+    if (!last.current || (active !== document.body && !active?.closest("[inert]"))) return;
     if (last.current.isConnected && !last.current.closest("[inert]")) return;
     const place =
       document.querySelector<HTMLElement>("dialog[open]") ??

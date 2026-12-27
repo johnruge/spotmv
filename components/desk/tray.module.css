@@ -86,8 +86,14 @@
   color: var(--text);
 }
 
+/* Each change can still be left out from the review. */
+@media (max-width: 58rem) {
+  .discard {
+    display: none;
+  }
+}
+
 @media (max-width: 47.5rem) {
-  .discard,
   .latest > :first-child {
     display: none;
   }
