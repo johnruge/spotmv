@@ -4,7 +4,7 @@ Move every song by an artist from one Spotify playlist to another in one drag.
 
 You can open up to six playlists side by side, sort them, remove duplicates, and
 gather an artist's songs from your whole library. Nothing is saved until you've
-seen what will change and applied it, and you can always go back.
+seen what will change and applied it, and you can undo it afterwards.
 
 **[Try the demo](https://spotmv.vercel.app/demo)**. It uses mock playlists. To
 edit your own, run it on your computer with the steps below.
