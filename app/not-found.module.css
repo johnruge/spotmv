@@ -1,0 +1,19 @@
+.page {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  min-height: 100dvh;
+  padding: 2rem;
+  text-align: center;
+}
+
+.page h1 {
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+}
+
+.page p {
+  margin-bottom: 1rem;
+  color: var(--quiet);
+}
