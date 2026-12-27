@@ -85,7 +85,7 @@ steps that happen outside the code.
 - [x] **08c Artists and backdrop.** Show each playlist as songs or as artists,
   see every song while dragging, view controls in the top middle, and a frosted
   look over slowly moving dots. (needs 08b)
-- [x] **08d Real artists.** The demo's playlists stay made up, but the songs in
+- [x] **08d Real artists.** The demo still uses mock playlists, but the songs in
   them are real, with titles from MusicBrainz. Covers stay drawn. (needs 08c)
 - [x] **08e Graphite glass.** Closer to a music app: mid-grey glass, a header
   coloured by each playlist's cover, round controls, and a brighter green.
@@ -120,6 +120,7 @@ steps that happen outside the code.
 - [x] **14 Review fixes.** Problems found by reading tasks 09 to 13 again as a
   whole: safer saves, a safer way back from Spotify, and clearer wording.
   (needs 13)
+- [x] **15 Plainer words.** A shorter, clearer home page and README.
 
 ### Later, not planned yet
 
