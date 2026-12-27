@@ -36,6 +36,8 @@ export interface PaneProps {
   onChange(change: Change): void;
   /** Turns every open playlist from artists to songs. */
   onShowSongs(): void;
+  /** Opens a closer look at this playlist. */
+  onLook(look: "compare" | "stats"): void;
   onClose(): void;
 }
 
@@ -359,9 +361,12 @@ function PaneMenu({
   playlist: { id, name },
   list,
   onChange,
+  onSend,
+  onLook,
   onSelectAll,
 }: PaneProps & { list: List; onSelectAll(): void }) {
   const liked = id === LIKED_SONGS;
+  const movable = useMemo(() => [...new Set(movableUris(list.items))], [list]);
   const extra = useMemo(() => {
     if (liked) return 0;
     const [count] = planRemoveDuplicates(list).counts;
@@ -374,11 +379,23 @@ function PaneMenu({
           Select every song
         </button>
       )}
+      <button type="button" disabled={movable.length === 0} onClick={() => onSend(movable, false)}>
+        Move every song to…
+      </button>
+      <button type="button" disabled={movable.length === 0} onClick={() => onSend(movable, true)}>
+        Copy every song to…
+      </button>
       {!liked && (
         <button type="button" disabled={extra === 0} onClick={() => onChange({ kind: "dedupe", listId: id })}>
           {extra === 0 ? "No duplicates" : `Remove ${extra === 1 ? "1 duplicate" : `${extra} duplicates`}`}
         </button>
       )}
+      <button type="button" onClick={() => onLook("compare")}>
+        Compare with…
+      </button>
+      <button type="button" disabled={list.items.length === 0} onClick={() => onLook("stats")}>
+        Stats
+      </button>
     </Popover>
   );
 }

@@ -9,6 +9,7 @@ import type { HistoryStore } from "@/lib/music/history";
 import type { MusicError, MusicService } from "@/lib/music/service";
 import styles from "./desk.module.css";
 import { DragProvider, useDrag, type Payload, type Target } from "./drag";
+import { Compare } from "./compare";
 import { closeIn, openAt, openIn, resize, type Slots } from "./layouts";
 import { History } from "./history";
 import { LibraryPanel, type LibraryState } from "./library";
@@ -16,6 +17,7 @@ import { Pane } from "./pane";
 import { Review } from "./review";
 import { Search } from "./search";
 import { Send, type Parcel } from "./send";
+import { Stats } from "./stats";
 import { Toolbar, type Density, type Grouping } from "./toolbar";
 import { Tray } from "./tray";
 import { useFocusHome } from "./use-focus-home";
@@ -150,6 +152,7 @@ function Surface({
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [parcel, setParcel] = useState<Parcel | null>(null);
+  const [look, setLook] = useState<{ kind: "compare" | "stats"; id: string } | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [lookingBack, setLookingBack] = useState(false);
   const [hasStaged, setHasStaged] = useState(false);
@@ -176,6 +179,8 @@ function Surface({
   // The backup is only in memory, so leaving now could cost songs.
   useStayWhile(run.status === "working" || ("backup" in run && run.backup !== null));
   const last = steps.at(-1);
+  const lookedAt = playlists.find(({ id }) => id === look?.id);
+  const lookedIn = lists.get(look?.id ?? "");
 
   const shelf: LibraryState = {
     playlists,
@@ -278,6 +283,7 @@ function Surface({
               onSend={(uris, copy) => setParcel({ kind: "tracks", from, uris, copy })}
               onChange={stage}
               onShowSongs={() => setGrouping("songs")}
+              onLook={(kind) => setLook({ kind, id: from })}
               onClose={() => setSlots(closeIn(slots, from))}
             />
           );
@@ -315,6 +321,21 @@ function Surface({
             if (stage(change)) setSelection(null);
           }}
         />
+      )}
+      {look?.kind === "compare" && lookedAt && (
+        <Compare
+          playlist={lookedAt}
+          playlists={playlists}
+          lists={lists}
+          onCopy={(change) => {
+            setLook(null);
+            stage(change);
+          }}
+          onClose={() => setLook(null)}
+        />
+      )}
+      {look?.kind === "stats" && lookedAt && lookedIn && (
+        <Stats name={lookedAt.name} list={lookedIn} onClose={() => setLook(null)} />
       )}
       {lookingBack && run.status === "idle" && (
         <History

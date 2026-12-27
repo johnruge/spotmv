@@ -146,6 +146,20 @@ test("sorting shows the songs in their new order, and clicking a heading turns i
   await expect(page.getByRole("button", { name: "Review 1 change" })).toBeVisible();
 });
 
+test("comparing two playlists offers to copy what's missing", async ({ page }) => {
+  await page.getByRole("button", { name: "Options for Road trip" }).click();
+  await page.getByRole("button", { name: "Compare with…" }).click();
+  await page.keyboard.type("slow");
+  await page.keyboard.press("Enter");
+  const result = page.getByRole("dialog", { name: "Road trip and Slow Sunday" });
+  const copy = result.getByRole("button", { name: /^Copy \d+ songs? to Slow Sunday/ });
+  const count = Number((await copy.getAttribute("aria-label"))!.match(/\d+/)![0]);
+  expect(count).toBeGreaterThan(0);
+  await copy.click();
+  await expect(pane(page, "Slow Sunday")).toContainText(`${22 + count} songs`);
+  await expect(pane(page, "Road trip")).toContainText("28 songs");
+});
+
 test("someone else's playlist refuses songs", async ({ page }) => {
   await showSongs(page);
   await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));
