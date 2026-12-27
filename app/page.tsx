@@ -21,10 +21,12 @@ export default function Home() {
       </nav>
 
       <section className={styles.hero}>
-        <h1>Move a whole artist in one drag</h1>
+        <h1>
+          Move every song by an <em>artist</em> in one drag
+        </h1>
         <p>
-          spotmv opens your Spotify playlists side by side. Search for an artist, drop them on a
-          playlist, and every one of their songs goes along.
+          spotmv opens your Spotify playlists side by side. Drag an artist from one to another and
+          all their songs go along.
         </p>
         {isMine ? (
           <>
@@ -32,7 +34,7 @@ export default function Home() {
               Open your playlists
             </Link>
             <small>
-              Or <Link href="/demo">try the demo</Link>, with made-up playlists.
+              Or <Link href="/demo">try the demo</Link>, with mock playlists.
             </small>
           </>
         ) : (
@@ -40,7 +42,7 @@ export default function Home() {
             <Link href="/demo" className={`${buttons.primary} ${styles.cta}`}>
               Try the demo
             </Link>
-            <small>No account needed. The playlists in it are made up.</small>
+            <small>Uses mock playlists.</small>
           </>
         )}
       </section>
@@ -55,7 +57,7 @@ export default function Home() {
               <dt>See it before it happens</dt>
               <dd>
                 Changes wait at the bottom of the screen while you keep going. The review shows every playlist that will
-                change, with its count before and after. Nothing is written until you apply it.
+                change, with its song count before and after. Nothing is saved until you apply it.
               </dd>
             </div>
             <div>
@@ -69,7 +71,7 @@ export default function Home() {
               <dt>Put it all back</dt>
               <dd>
                 A backup is taken before every save, so one click undoes it and each song returns to its
-                old spot. Liked Songs go to the top, because Spotify keeps those newest first.
+                old spot. Songs put back in Liked Songs go to the top, because Spotify keeps those newest first.
               </dd>
             </div>
           </dl>
@@ -79,13 +81,12 @@ export default function Home() {
           <div>
             <h2>How it’s built</h2>
             <p>
-              TypeScript throughout, with Next.js and React. The dragging, the animation and the
-              artwork are written from scratch, with no component library.
+              TypeScript and React throughout, with Next.js. The drag animations and the artwork are
+              written from scratch, with no component library.
             </p>
             <p>
               Every edit is planned by plain functions that never touch the network, so what you
-              preview is exactly what gets sent. The demo runs those same functions against an in-memory
-              stand-in for Spotify that enforces its limits and can fail on purpose.
+              preview is exactly what gets sent.
             </p>
             <p>
               <a href={REPO}>Read the code</a> or <a href={`${REPO}/blob/main/docs/PLAN.md`}>the plan</a>.

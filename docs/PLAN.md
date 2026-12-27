@@ -120,6 +120,7 @@ steps that happen outside the code.
 - [x] **14 Review fixes.** Problems found by reading tasks 09 to 13 again as a
   whole: safer saves, a safer way back from Spotify, and clearer wording.
   (needs 13)
+- [x] **15 Plainer words.** A shorter, clearer home page and README.
 
 ### Later, not planned yet
 

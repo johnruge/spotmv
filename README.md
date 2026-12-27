@@ -1,12 +1,14 @@
 # spotmv
 
-Move songs between your Spotify playlists in bulk. Open up to six playlists side
-by side, search for an artist, and drag all their songs onto a playlist. Review
-the changes, apply them, and undo them if you change your mind.
+Move every song by an artist from one Spotify playlist to another in one drag.
 
-**[Try the demo](https://spotmv.vercel.app/demo)**. It runs on made-up playlists,
-so it needs no Spotify account. To edit your real ones, run it on your own computer.
-[docs/PLAN.md](docs/PLAN.md) says what is being built and in what order.
+You can open up to six playlists side by side, sort them, remove duplicates, and
+gather an artist's songs from your whole library. Nothing is saved until you've
+seen what will change and applied it, and you can always go back.
+
+**[Try the demo](https://spotmv.vercel.app/demo)**. It uses mock playlists. To
+edit your own, run it on your computer with the steps below.
+[docs/PLAN.md](docs/PLAN.md) lists what was built and why.
 
 spotmv started as a command-line tool. Its
 [last version](https://github.com/johnruge/spotmv/tree/432926e/legacy) is still in

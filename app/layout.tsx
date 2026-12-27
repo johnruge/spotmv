@@ -10,7 +10,7 @@ const font = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font" });
 
 export const metadata: Metadata = {
   title: "spotmv",
-  description: "Move songs between your Spotify playlists.",
+  description: "Move every song by an artist from one Spotify playlist to another in one drag.",
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
