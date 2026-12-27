@@ -1,5 +1,5 @@
 .list {
-  padding: 0 0.5rem 0.5rem;
+  padding: 0 0.5rem 1rem;
 }
 
 .artist {
@@ -85,7 +85,7 @@
 }
 
 .list [data-lifted] {
-  opacity: 0.32;
+  opacity: 0.5;
 }
 
 [data-density="compact"] .list button:not(.send) {

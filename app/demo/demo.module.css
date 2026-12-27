@@ -2,9 +2,9 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 0.75rem;
-  background: var(--pane);
-  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 2rem;
+  background: var(--control);
+  box-shadow: var(--edge);
 }
 
 /* Only the label, not the note inside the menu. */
@@ -20,7 +20,7 @@
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 0.5rem;
+  border-radius: 50%;
   color: var(--quiet);
 }
 

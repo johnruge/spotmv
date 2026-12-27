@@ -9,7 +9,7 @@ const REACH = 170;
 /** The waves are slow, so drawing them more often than this wouldn't show. */
 const FRAME_MS = 1000 / 30;
 
-/** A sheet of small grey dots with slow waves running through it. They swell near the pointer. */
+/** A sheet of small pale dots with slow waves running through it. They swell near the pointer. */
 export function Backdrop() {
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -35,7 +35,7 @@ export function Backdrop() {
           const near = Math.max(0, 1 - Math.hypot(x - swell.x, y - swell.y) / REACH);
           // 0 in the dips and 1 on the crests.
           const lift = Math.max(0, wave / 2) ** 1.5;
-          context.globalAlpha = Math.min(0.62, 0.13 + lift * 0.3 + near * 0.3);
+          context.globalAlpha = Math.min(0.46, 0.13 + lift * 0.26 + near * 0.1);
           const size = 1.7 + lift * 0.9 + near * 1.3;
           context.fillRect(x - size / 2, y - size / 2, size, size);
         }
@@ -59,7 +59,7 @@ export function Backdrop() {
       element.width = window.innerWidth * scale;
       element.height = window.innerHeight * scale;
       context.scale(scale, scale);
-      context.fillStyle = "#2b3036";
+      context.fillStyle = "#fff";
       draw(last);
       if (!still.matches) frame = requestAnimationFrame(tick);
     };

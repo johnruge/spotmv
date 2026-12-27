@@ -14,7 +14,7 @@
   height: 2.75rem;
   overflow: hidden;
   border-radius: 0.375rem;
-  background: var(--ground);
+  background: rgb(255 255 255 / 0.1);
   color: var(--quiet);
 }
 
@@ -30,7 +30,7 @@
 
 .liked {
   background: var(--green);
-  color: #fff;
+  color: var(--ink);
 }
 
 .liked svg {
@@ -50,7 +50,7 @@
   left: 0;
   width: 2rem;
   height: 2rem;
-  box-shadow: 0 0 0 1.5px #fff;
+  box-shadow: 0 0 0 1.5px var(--surface);
 }
 
 .stack > :nth-child(1) {

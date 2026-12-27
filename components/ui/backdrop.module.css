@@ -1,11 +1,11 @@
-/* Brushed grey, like the back of a laptop: pale where the light falls and darker away from it. */
+/* Graphite, like the back of a laptop: paler where the light falls and darker away from it. */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(70rem 40rem at 22% -12%, #fff, transparent),
-    linear-gradient(160deg, #f7f8f9, #e8ebee);
+    radial-gradient(70rem 40rem at 22% -12%, rgb(255 255 255 / 0.12), transparent),
+    linear-gradient(160deg, #3d3e40, #2c2d2f);
 }
 
 .backdrop canvas {

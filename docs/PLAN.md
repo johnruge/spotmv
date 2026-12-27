@@ -86,6 +86,9 @@ steps that happen outside the code.
   look over slowly moving dots. (needs 08b)
 - [x] **08d Real artists.** The demo's playlists stay made up, but the songs in
   them are real, with titles from MusicBrainz. Covers stay drawn. (needs 08c)
+- [x] **08e Graphite glass.** Closer to a music app: mid-grey glass, a header
+  coloured by each playlist's cover, round controls, and a brighter green.
+  Its own colours, font and logo, so nobody takes it for Spotify. (needs 08d)
 
 **Checkpoint:** share the demo link. Decide what to change before stage 2.
 

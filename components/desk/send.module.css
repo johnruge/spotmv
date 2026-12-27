@@ -18,22 +18,21 @@
   display: flex;
   flex: none;
   padding: 0.1875rem;
-  border-radius: 0.625rem;
-  background: var(--ground);
+  border-radius: 2rem;
+  background: rgb(0 0 0 / 0.2);
 }
 
 .modes button {
   padding: 0.3125rem 0.8125rem;
-  border-radius: 0.4375rem;
+  border-radius: 2rem;
   color: var(--quiet);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .modes button[aria-pressed="true"] {
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
-  color: var(--text);
+  background: var(--text);
+  color: var(--ink);
 }
 
 .search {

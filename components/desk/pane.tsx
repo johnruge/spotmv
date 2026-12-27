@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { albumsOf, Mosaic } from "@/components/ui/cover";
+import { artFor } from "@/components/ui/cover-art";
 import { Icon } from "@/components/ui/icons";
 import { SearchField } from "@/components/ui/search-field";
 import { canMove } from "@/lib/music/move";
@@ -90,9 +91,12 @@ export function Pane(props: PaneProps) {
   // With nothing left to look through, start afresh when songs come back.
   if (finding && all.length === 0) stopFinding();
 
+  const tint = id === LIKED_SONGS ? "var(--green)" : albums[0] && artFor(albums[0]).background;
+
   return (
     <section
       className={styles.pane}
+      style={{ "--tint": tint } as CSSProperties}
       aria-label={name}
       tabIndex={-1}
       data-focus-home
