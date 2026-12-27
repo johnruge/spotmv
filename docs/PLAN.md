@@ -114,8 +114,9 @@ steps that happen outside the code.
 
 ### Stage 3: finish the demo
 
-- [ ] **13 Guided demo.** A pointer that shows what can be dragged and where, then
-  gets out of the way. Agree on what it shows first. (needs 08f)
+- [x] **13 Guided demo.** A pointer that acts out the next thing to try: dragging
+  an artist, reviewing, then undoing. It gets out of the way when the mouse, touch or
+  keyboard is used. (needs 08f)
 
 ### Later, not planned yet
 

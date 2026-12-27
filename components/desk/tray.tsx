@@ -34,22 +34,24 @@ export function Tray({
   if (!last) {
     return (
       <>
-        <p className={styles.hint}>
-          {suggestion ? (
-            <>
-              New here? Search for{" "}
-              <button type="button" onClick={onSuggestion}>
-                {suggestion}
-              </button>{" "}
-              and drag the artist onto a playlist.
-            </>
-          ) : (
-            "Drag songs between playlists. Nothing is saved until you apply it."
-          )}
-        </p>
+        {!canUndoSave && (
+          <p className={styles.hint}>
+            {suggestion ? (
+              <>
+                New here? Search for{" "}
+                <button type="button" onClick={onSuggestion}>
+                  {suggestion}
+                </button>{" "}
+                and drag the artist onto a playlist.
+              </>
+            ) : (
+              "Drag songs between playlists. Nothing is saved until you apply it."
+            )}
+          </p>
+        )}
         {canUndoSave && (
           <div className={styles.actions}>
-            <button type="button" className={buttons.quiet} onClick={onUndoSave}>
+            <button type="button" className={buttons.quiet} data-guide="undo" onClick={onUndoSave}>
               <Icon name="undo" size={16} />
               Undo last save
             </button>
@@ -76,7 +78,7 @@ export function Tray({
         <button type="button" className={styles.icon} aria-label="Take back the last change" title="Take back the last change" onClick={onTakeBack}>
           <Icon name="undo" />
         </button>
-        <button type="button" className={buttons.primary} onClick={onReview}>
+        <button type="button" className={buttons.primary} data-guide="review" onClick={onReview}>
           Review {changesCount(steps.length)}
         </button>
         <button type="button" className={styles.discard} onClick={onDiscard}>

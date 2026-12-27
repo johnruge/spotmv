@@ -108,6 +108,18 @@ test("an artist found in a playlist can be dragged from the search", async ({ pa
   await expect(songsIn(page, "New playlist")).toHaveCount(11);
 });
 
+test("the pointer shows what to try next, and never gets in the way", async ({ page }) => {
+  const hint = (text: string) => page.getByText(text).first();
+  await expect(hint("Drag an artist to another playlist")).toBeInViewport();
+  const artist = page.getByRole("list", { name: "Artists in Road trip" }).getByRole("button", { name: /^SZA/ });
+  await drag(page, artist, pane(page, "New playlist"));
+  await expect(pane(page, "New playlist")).toContainText("3 songs");
+  await expect(hint("Check it before it’s saved")).toBeAttached();
+  await page.getByRole("button", { name: "Demo options" }).click();
+  await page.getByRole("button", { name: "Hide the pointer" }).click();
+  await expect(hint("Check it before it’s saved")).toHaveCount(0);
+});
+
 test("someone else's playlist refuses songs", async ({ page }) => {
   await showSongs(page);
   await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));
