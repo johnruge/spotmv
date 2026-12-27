@@ -76,3 +76,19 @@
 [data-density="compact"] .opened button > :first-child {
   scale: 0.75;
 }
+
+/* The cards are small on a phone, so the button waits until one is opened. */
+@media (max-width: 47.5rem) {
+  .artists {
+    padding-top: 0;
+  }
+
+  .send {
+    top: 0;
+    right: 0;
+  }
+
+  .artist:not(:has([aria-expanded="true"])) .send {
+    display: none;
+  }
+}

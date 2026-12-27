@@ -26,11 +26,14 @@ type Order = (typeof ORDERS)[number];
 export function LibraryPanel({
   library,
   narrow,
+  spread,
   onNarrow,
 }: {
   library: LibraryState;
   /** Shows only the covers. */
   narrow: boolean;
+  /** Shows more at once on a phone, while there's something to drop on them. */
+  spread: boolean;
   onNarrow(): void;
 }) {
   const { playlists, saved } = library;
@@ -44,7 +47,7 @@ export function LibraryPanel({
   }, [playlists, saved, order]);
 
   return (
-    <aside className={styles.library} aria-label="Library" data-narrow={narrow || undefined}>
+    <aside className={styles.library} aria-label="Library" data-narrow={narrow || undefined} data-spread={spread || undefined}>
       <header className={styles.header}>
         <button
           type="button"

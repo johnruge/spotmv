@@ -97,12 +97,21 @@
   .latest b {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
     line-height: 1.25;
     white-space: normal;
   }
 
   .latest small {
     display: none;
+  }
+
+  /* Still there for screen readers. */
+  .actions span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

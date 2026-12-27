@@ -89,7 +89,7 @@ export function Search({
   }
 
   return (
-    <div ref={wrapper} className={styles.search} tabIndex={-1} onKeyDown={onKeyDown}>
+    <div ref={wrapper} className={styles.search} data-open={open || undefined} tabIndex={-1} onKeyDown={onKeyDown}>
       <SearchField
         inputRef={inputRef}
         label="Search every playlist"

@@ -8,9 +8,9 @@ import { Icon } from "@/components/ui/icons";
 import type { HistoryStore } from "@/lib/music/history";
 import type { MusicError, MusicService } from "@/lib/music/service";
 import styles from "./desk.module.css";
-import { DragProvider, useDrag, type Payload, type Target } from "./drag";
+import { DragProvider, useDrag, type Drag, type Payload, type Target } from "./drag";
 import { Compare } from "./compare";
-import { closeIn, openAt, openIn, resize, type Slots } from "./layouts";
+import { closeIn, openAt, openIn, resize, SMALL_VIEWS, type Slots } from "./layouts";
 import { History } from "./history";
 import { LibraryPanel, type LibraryState } from "./library";
 import { Pane } from "./pane";
@@ -21,8 +21,9 @@ import { Stats } from "./stats";
 import { Toolbar, type Density, type Grouping } from "./toolbar";
 import { Tray } from "./tray";
 import { useFocusHome } from "./use-focus-home";
+import { useLinger, useSmall } from "./use-small";
 import { useDesk, type DeskState, type Notice, type Permission } from "./use-desk";
-import { changesCount, describe, reason } from "./words";
+import { changesCount, describe, reason, songs } from "./words";
 
 const HELP_ID = "song-list-help";
 const NOT_YOURS = "You can only add to your own playlists";
@@ -54,10 +55,12 @@ export function Desk({ service, history, permission, initialOpen, suggestion, on
   const desk = useDesk(service, history, permission ?? null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const { library, projection, stage, say } = desk;
+  const small = useSmall();
   const slots = useMemo(() => {
-    if (chosen || library.status !== "ready") return chosen ?? [null, null, null];
-    return resize(library.playlists.filter(({ owned }) => owned).map(({ id }) => id).slice(0, 3), 3);
-  }, [chosen, library]);
+    const first = library.status === "ready" ? library.playlists.filter(({ owned }) => owned).slice(0, 3) : [];
+    const all = chosen ?? resize(first.map(({ id }) => id), 3);
+    return small ? resize(all, SMALL_VIEWS) : all;
+  }, [chosen, library, small]);
 
   const progress: Progress =
     desk.changes.length > 0 ? "waiting" : desk.canUndo ? "saved" : desk.saves.length > 0 ? "done" : "start";
@@ -108,6 +111,7 @@ export function Desk({ service, history, permission, initialOpen, suggestion, on
       <Surface
         desk={desk}
         library={library}
+        small={small}
         slots={slots}
         setSlots={setSlots}
         selection={selection}
@@ -129,6 +133,7 @@ interface Selection {
 function Surface({
   desk,
   library: { playlists, lists: saved },
+  small,
   slots,
   setSlots,
   selection,
@@ -138,6 +143,7 @@ function Surface({
 }: {
   desk: DeskState;
   library: Extract<DeskState["library"], { status: "ready" }>;
+  small: boolean;
   slots: Slots;
   setSlots(slots: Slots): void;
   selection: Selection | null;
@@ -174,6 +180,9 @@ function Surface({
   if (changes.length > 0 && !hasStaged) setHasStaged(true);
   // What's being dragged needs somewhere to go, so the results step aside.
   if (searching && drag?.underway) setSearching(false);
+  const carried = drag?.underway && drag.payload.kind !== "playlist" ? drag : null;
+  // Long enough to see the songs land.
+  const dropping = useLinger(small && carried !== null, 900);
   useFocusHome();
   useShowOpened(slots);
   // The backup is only in memory, so leaving now could cost songs.
@@ -189,13 +198,18 @@ function Surface({
     open,
     drag,
     onToggle: (id) => {
-      setSlots(open.has(id) ? closeIn(slots, id) : openIn(slots, id));
+      setSlots(open.has(id) ? closeIn(slots, id) : openIn(slots, id, small ? SMALL_VIEWS : undefined));
       setSearching(false);
     },
   };
 
   return (
-    <main className={styles.desk} data-density={density} data-narrow={narrow || undefined}>
+    <main
+      className={styles.desk}
+      data-density={small ? "compact" : density}
+      data-narrow={narrow || undefined}
+      data-dropping={dropping || undefined}
+    >
       <h1 className="visually-hidden">Your playlists</h1>
       <p id={HELP_ID} className="visually-hidden">
         Arrow keys move, Space selects, and Shift with the arrows selects several. M moves the selected
@@ -255,7 +269,7 @@ function Surface({
       </header>
 
       <div className={styles.library}>
-        <LibraryPanel library={shelf} narrow={narrow} onNarrow={() => setNarrow(!narrow)} />
+        <LibraryPanel library={shelf} narrow={narrow} spread={dropping} onNarrow={() => setNarrow(!narrow)} />
       </div>
 
       <div className={styles.panes} data-views={slots.length} data-scroller>
@@ -291,11 +305,13 @@ function Surface({
       </div>
 
       <div className={styles.tray} role="group" aria-label="Changes" tabIndex={-1} data-focus-home>
+        {small && carried && <Destination drag={carried} nameOf={desk.nameOf} />}
         <Tray
           steps={steps}
           lists={lists}
           nameOf={desk.nameOf}
           canUndoSave={desk.canUndo}
+          small={small}
           suggestion={hasStaged ? null : suggestion}
           onSuggestion={() => {
             setQuery(suggestion ?? "");
@@ -354,6 +370,21 @@ function Surface({
         <Review desk={desk} saved={saved} onClose={() => setReviewing(false)} />
       )}
     </main>
+  );
+}
+
+/** Where the songs in the air would go. On a phone, a finger covers the playlist itself. */
+function Destination({ drag, nameOf }: { drag: Drag; nameOf: (id: string) => string }) {
+  const { payload, target, refusal, copy } = drag;
+  if (payload.kind === "playlist") return null;
+  const home = payload.kind === "tracks" && !payload.copyOnly ? payload.from : null;
+  const to = target?.kind === "list" && target.id !== home ? target.id : null;
+  return (
+    <p className={styles.destination} data-over={to === null ? undefined : refusal === null ? "ready" : "refused"}>
+      {to === null
+        ? "Drop it on any playlist"
+        : (refusal ?? `${copy ? "Copy" : "Move"} ${songs(payload.tracks.length)} to ${nameOf(to)}`)}
+    </p>
   );
 }
 

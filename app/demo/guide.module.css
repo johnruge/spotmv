@@ -61,6 +61,14 @@
   filter: drop-shadow(0 1rem 1.5rem rgb(0 0 0 / 0.45));
 }
 
+/* The cards are smaller on a phone. */
+@media (max-width: 47.5rem) {
+  .held > * {
+    top: -2.5rem;
+    left: -2.5rem;
+  }
+}
+
 .glow {
   position: absolute;
   border-radius: 1rem;

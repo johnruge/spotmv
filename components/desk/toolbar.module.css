@@ -43,10 +43,16 @@
   outline: 1px solid transparent;
 }
 
-/* A phone shows one playlist at a time, so there is nothing to arrange. */
+/* A phone always shows two playlists, so there is nothing to arrange. */
 @media (max-width: 47.5rem) {
   .toolbar > .views,
   .toolbar > .density {
     display: none;
+  }
+}
+
+@media (max-width: 22rem) {
+  .grouping button {
+    padding: 0 0.5rem;
   }
 }

@@ -16,6 +16,7 @@ import { Cover } from "@/components/ui/cover";
 import type { Track } from "@/lib/music/service";
 import styles from "./drag.module.css";
 import { hangsUp, Swarm, type Point } from "./swarm";
+import { SMALL } from "./use-small";
 
 /** What is being dragged. */
 export type Payload =
@@ -70,12 +71,14 @@ export const LANDING_MS = 400;
 export const LANDING_STAGGER_MS = 45;
 
 const MAX_CARDS = 11;
+/** More would hide the playlists on a phone. */
+const MAX_CARDS_SMALL = 4;
 const MOUSE_SLOP = 5;
 const TOUCH_SLOP = 10;
 /** A press that travels less than this is a shaky click, not a drag. */
 const COMMIT_DISTANCE = 24;
-/** Room for a card, so the ones in the air don't leave the screen. */
-const CARD_ROOM = 262;
+/** Room beside a card, so the ones in the air don't leave the screen. */
+const CARD_MARGIN = 22;
 const LONG_PRESS_MS = 260;
 
 interface Flight {
@@ -116,11 +119,12 @@ export function DragProvider({ check, drop, refuse, children }: DragHandlers & {
     const cards = cardsIn(layer.current);
     const school = new Swarm(flight.cards.map(({ origin }) => origin));
     swarm.current = school;
+    const room = (cards[0]?.offsetWidth ?? 0) + CARD_MARGIN;
     let last = performance.now();
     let frame = 0;
     const draw = (now: number) => {
       const { x, y } = pointer.current;
-      school.step({ x: Math.min(x, window.innerWidth - CARD_ROOM), y }, now - last, window.innerHeight);
+      school.step({ x: Math.min(x, window.innerWidth - room), y }, now - last, window.innerHeight);
       last = now;
       cards.forEach((card, i) => {
         const fish = school.fish[i]!;
@@ -428,7 +432,8 @@ function findOrigins(payload: Payload, source: HTMLElement): { cards: Card[]; li
   // The song under the pointer leads, then the ones that can be seen leaving.
   const held = source.dataset.uri;
   const rank = ({ uri }: Track) => (uri === held ? 0 : places.has(uri) ? 1 : 2);
-  const few = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : MAX_CARDS;
+  const most = window.matchMedia(SMALL).matches ? MAX_CARDS_SMALL : MAX_CARDS;
+  const few = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : most;
   // If they don't all fit, the last card says how many more there are.
   const shown = payload.tracks.length > few && few > 1 ? few - 1 : few;
   const cards: Card[] = payload.tracks
@@ -517,8 +522,10 @@ function scrollNearEdge({ x, y }: Point): boolean {
 }
 
 function push(at: number, start: number, end: number): number {
-  if (at < start + EDGE) return -Math.ceil((start + EDGE - at) / 6);
-  if (at > end - EDGE) return Math.ceil((at - end + EDGE) / 6);
+  // A short list keeps a middle where nothing moves.
+  const edge = Math.min(EDGE, (end - start) / 5);
+  if (at < start + edge) return -Math.ceil((start + edge - at) / 6);
+  if (at > end - edge) return Math.ceil((at - end + edge) / 6);
   return 0;
 }
 
