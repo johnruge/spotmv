@@ -12,6 +12,7 @@ export function Tray({
   lists,
   nameOf,
   canUndoSave,
+  small = false,
   suggestion,
   onSuggestion,
   onTakeBack,
@@ -23,6 +24,8 @@ export function Tray({
   lists: Lists;
   nameOf: (id: string) => string;
   canUndoSave: boolean;
+  /** On a phone there's only room for a few words. */
+  small?: boolean;
   suggestion: string | null;
   onSuggestion(): void;
   onTakeBack(): void;
@@ -36,7 +39,9 @@ export function Tray({
       <>
         {!canUndoSave && (
           <p className={styles.hint}>
-            {suggestion ? (
+            {small ? (
+              "Hold an artist or song, then drag it"
+            ) : suggestion ? (
               <>
                 Drag an artist to another playlist, or search for{" "}
                 <button type="button" onClick={onSuggestion}>
@@ -79,7 +84,7 @@ export function Tray({
           <Icon name="undo" />
         </button>
         <button type="button" className={buttons.primary} data-guide="review" onClick={onReview}>
-          Review {changesCount(steps.length)}
+          Review <span>{changesCount(steps.length)}</span>
         </button>
         <button type="button" className={styles.discard} onClick={onDiscard}>
           Discard

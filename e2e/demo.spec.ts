@@ -160,6 +160,37 @@ test("comparing two playlists offers to copy what's missing", async ({ page }) =
   await expect(pane(page, "Road trip")).toContainText("28 songs");
 });
 
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+  test("holding an artist brings every playlist in reach to drop it on", async ({ page }) => {
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [at] : [] });
+    const middle = async (of: Locator) => {
+      const { x, y, width, height } = (await of.boundingBox())!;
+      return { x: x + width / 2, y: y + height / 2 };
+    };
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Road trip", "Slow Sunday"]);
+    const gym = page.getByRole("list", { name: "Playlists" }).getByRole("button", { name: /^Gym, no skips/ });
+    await expect(gym).not.toBeInViewport();
+
+    const artist = page.getByRole("list", { name: "Artists in Slow Sunday" }).getByRole("button", { name: /^SZA/ });
+    const start = await middle(artist);
+    await send("touchStart", start);
+    await expect(page.locator("html[data-dragging]")).toBeAttached();
+    await send("touchMove", { x: start.x, y: start.y - 40 });
+    await expect(gym).toBeInViewport({ ratio: 1 });
+    await send("touchMove", await middle(gym));
+    await expect(page.getByText("Move 11 songs to Gym, no skips")).toBeVisible();
+    await send("touchEnd");
+
+    await expect(pane(page, "Slow Sunday")).toContainText("11 songs");
+    await expect(gym).toContainText("+11");
+    await expect(page.getByRole("button", { name: "Review 1 change" })).toBeVisible();
+  });
+});
+
 test("someone else's playlist refuses songs", async ({ page }) => {
   await showSongs(page);
   await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));

@@ -65,3 +65,46 @@
 .results li small {
   white-space: normal;
 }
+
+/* On a phone it's a button, which opens over the top bar. */
+@media (max-width: 47.5rem) {
+  .search {
+    position: static;
+  }
+
+  .search[data-open] {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .search[data-open] > :first-child {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+
+  .search:not([data-open]) > :first-child {
+    position: relative;
+    justify-content: center;
+    width: 2.5rem;
+    padding: 0;
+    box-shadow: var(--edge);
+  }
+
+  .search:not([data-open]):focus-within > :first-child {
+    box-shadow: inset 0 0 0 2px var(--text);
+  }
+
+  .search:not([data-open]) input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+  }
+
+  .results {
+    width: 100%;
+    max-height: calc(100dvh - 8rem);
+  }
+}

@@ -128,6 +128,8 @@ steps that happen outside the code.
   moving or copying every song in one go. (needs 07)
 - [x] **18 Bigger preview.** The home page shows the whole app at work: dragging an
   artist, gathering one from every playlist, sorting, saving and undoing. (needs 16)
+- [x] **19 Easier on a phone.** Two playlists at a time with smaller cards, and every
+  playlist within reach along the top while something is being dragged. (needs 08f)
 
 ### Later, not planned yet
 

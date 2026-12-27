@@ -1,3 +1,6 @@
+/** How many playlists fit on a phone, one above the other. */
+export const SMALL_VIEWS = 2;
+
 /** How many playlists can be open at once. */
 export const VIEW_COUNTS = [1, 2, 3, 4, 6] as const;
 
@@ -12,12 +15,12 @@ export function resize(slots: Slots, count: number): Slots {
   return [...kept, ...Array<null>(count - kept.length).fill(null)];
 }
 
-/** Opens a playlist in a free place, making room if there is none. */
-export function openIn(slots: Slots, id: string): Slots {
+/** Opens a playlist in a free place, making room if there is none and `most` allows it. */
+export function openIn(slots: Slots, id: string, most = Infinity): Slots {
   if (slots.includes(id)) return slots;
   const free = slots.indexOf(null);
   if (free >= 0) return slots.with(free, id);
-  const more = VIEW_COUNTS.find((count) => count > slots.length);
+  const more = VIEW_COUNTS.find((count) => count > slots.length && count <= most);
   return more ? resize(slots, more).with(slots.length, id) : slots.with(-1, id);
 }
 

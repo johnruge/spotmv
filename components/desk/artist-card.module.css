@@ -111,3 +111,24 @@
 [data-density="compact"] .card small {
   font-size: 0.75rem;
 }
+
+/* Four across on most phones. */
+@media (max-width: 47.5rem) {
+  [data-density="compact"] .grid {
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+    gap: 0.125rem;
+  }
+
+  [data-density="compact"] .card {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  [data-density="compact"] .card small {
+    font-size: 0.6875rem;
+  }
+
+  [data-density="compact"] .card .art {
+    margin-bottom: 0.125rem;
+  }
+}

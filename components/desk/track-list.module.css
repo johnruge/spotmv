@@ -195,3 +195,11 @@
   flex: 1 1 0;
   min-width: 3rem;
 }
+
+/* Room for a finger. */
+@media (max-width: 47.5rem) {
+  [data-density="compact"] .row {
+    height: 2.75rem;
+    contain-intrinsic-size: auto 2.75rem;
+  }
+}

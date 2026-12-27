@@ -125,21 +125,78 @@
   }
 }
 
+/* A strip of covers. While songs are being dragged it grows to two rows. */
 @media (max-width: 47.5rem) {
   .header {
     display: none;
   }
 
   .list {
-    display: flex;
-    gap: 0.25rem;
-    padding: 0.375rem;
+    display: grid;
+    grid-auto-columns: 4.125rem;
+    grid-auto-flow: column;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.125rem;
+    padding: 0.25rem;
     overflow: auto hidden;
     scrollbar-width: none;
   }
 
-  .list li {
+  .list button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 100%;
+    min-height: 0;
+    padding: 0.25rem;
+    text-align: center;
+  }
+
+  .list button > :first-child {
+    width: 2.375rem;
+    height: 2.375rem;
+  }
+
+  .list button > :nth-child(2) {
     flex: none;
-    width: 11.5rem;
+    width: 100%;
+  }
+
+  .list b {
+    font-size: 0.6875rem;
+    line-height: 1.2;
+  }
+
+  /* Still there for screen readers. */
+  .list small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  /* What changed, or a lock, on the corner of the cover. */
+  .list button > :nth-child(3) {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.25rem;
+    padding: 0 0.25rem;
+    border-radius: 0.375rem;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
+    font-size: 0.6875rem;
+  }
+
+  .list button[data-over="ready"] > :nth-child(3) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .library[data-spread]::before {
+    background: var(--surface);
+  }
+
+  .library[data-spread] .list {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 }

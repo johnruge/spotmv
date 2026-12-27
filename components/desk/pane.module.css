@@ -153,20 +153,6 @@
   visibility: hidden;
 }
 
-@media (max-width: 47.5rem) {
-  .header {
-    --art: 4rem;
-    --name: 1.25rem;
-  }
-
-  /* Kept above the name, which sits higher beside a small cover. */
-  [data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
-    top: 0.25rem;
-    padding: 0.125rem 0.75rem;
-    font-size: 0.75rem;
-  }
-}
-
 @container pane (max-width: 17rem) {
   .header {
     --art: 4rem;
@@ -469,6 +455,13 @@
 
 @media (hover: none) {
   .promise small {
+    display: none;
+  }
+}
+
+/* On a phone the bar at the bottom says it, clear of the finger. */
+@media (max-width: 47.5rem) {
+  .promise {
     display: none;
   }
 }
