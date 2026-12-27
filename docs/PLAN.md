@@ -11,9 +11,10 @@ task below is one pull request. To change direction, edit this file.
 | Question | Choice | Why |
 |---|---|---|
 | Language | TypeScript everywhere | One language, one set of types from the Spotify response to the screen, one deploy |
-| Framework | Next.js (React) on Vercel | Screen and server live in one app, and every PR gets its own preview link |
+| Framework | Next.js (React) | Screen and server live in one app, and every PR gets its own preview link on Vercel |
+| Who can use it with real playlists? | Anyone who runs it on their own computer, with their own Spotify app | Spotify only opens an app to everyone if a registered business runs it, and otherwise allows five invited people. The website is the demo and the set-up guide |
 | Do we need a backend? | Yes, but not a separate one | Spotify tokens must stay out of the browser, so Next.js server routes hold them and make every Spotify call |
-| Do we need a database? | Not until task 12 | Sign-in fits in an encrypted cookie and backups fit in the browser. The first thing that needs a database is the "request a spot" form |
+| Do we need a database? | No | One person uses each copy. Sign-in and the history of saves are files in a folder git ignores |
 | Python CLI | Removed | The web app replaces it. The rules it taught us are below, and its [last version](https://github.com/johnruge/spotmv/tree/432926e/legacy) stays in the history |
 
 ## How it fits together
@@ -24,8 +25,8 @@ browser  ->  Next.js server routes  ->  MusicService  ->  Spotify
 ```
 
 `MusicService` is one TypeScript interface with two implementations. The demo
-and the tests use the fake one. Only a signed-in person uses the
-real one.
+and the tests use the fake one. The real one only exists in a copy running on
+someone's own computer with their own Spotify app. The website never has it.
 
 ## Rules carried over from the CLI
 
@@ -90,27 +91,28 @@ steps that happen outside the code.
   coloured by each playlist's cover, round controls, and a brighter green.
   Its own colours, font and logo, so nobody takes it for Spotify. (needs 08d)
 
-**Checkpoint:** share the demo link. Decide what to change before stage 2.
+- [x] **08f Artist grid and sorting.** Playlists open as a grid of artists, and
+  searching a playlist shows the artists found as the same cards. A sort button
+  on every playlist, with album and release date added. (needs 08d)
 
-### Stage 2: real Spotify
+### Stage 2: your own Spotify, on your own computer
 
-- [ ] **09 Sign in with Spotify.** PKCE login, tokens in an encrypted cookie
-  that browser code can't read, and a disconnect button that clears everything.
-  *By hand: add the redirect address in Spotify's dashboard and the secrets in Vercel.*
-- [ ] **10 Read real playlists.** Real `MusicService` reads, cached to protect
-  the shared quota, with a friendly message when it runs out. (needs 09)
-- [ ] **11 Write to real playlists.** Batched writes with the rules above.
-  Keep backups in the browser so undo survives a reload.
-  (needs 07, 10) *By hand: try it on a throwaway playlist before merging.*
+- [ ] **09 Connect and read.** Sign in from a copy running locally, with PKCE so
+  no secret is needed. Tokens stay on the server side and never reach the
+  browser. Reads are kept for a while to protect the quota, with a plain message
+  when it runs out. A disconnect button clears everything. The website has no
+  Spotify app, so none of this is switched on there.
+- [ ] **10 Save, with history.** Batched writes with the rules above. Every save
+  is kept in a local file, so any of them can be gone back to, even after
+  a restart. Going back is a save too, so it can be undone. (needs 09)
+  *By hand: try it on a throwaway playlist first.*
+- [ ] **11 Set-up guide.** A page on the website and a section in the README:
+  how to run it with your own Spotify app, and what Spotify limits. (needs 10)
 
-### Stage 3: let people in
+### Stage 3: finish the demo
 
-- [ ] **12 Request a spot.** A form that stores name and Spotify email, a real
-  count of spots left, a version for when it's full, rate limits, and a way to
-  delete an entry. Adds Postgres with a least-privilege user.
-  *By hand: create the database, and add each person in Spotify's dashboard.*
-- [ ] **13 Self-hosting guide.** Write up running it with your own Spotify app.
-  (needs 11)
+- [ ] **12 Guided demo.** A pointer that shows what can be dragged and where, then
+  gets out of the way. Agree on what it shows first. (needs 08f)
 
 ### Later, not planned yet
 
@@ -118,4 +120,3 @@ steps that happen outside the code.
   AI models, so the model would only turn the user's sentence into a command.
   Recheck the policy first.
 - Copying from other people's playlists, if one test request shows it works.
-- Applying for Spotify's Business tier, if people ask to join.
