@@ -38,16 +38,17 @@ export function ArtistList({
 
   return (
     <ul className={styles.list} aria-label={`Artists in ${name}`}>
-      {artists.map(({ name: artist, tracks }) => {
+      {artists.map(({ name: artist, tracks }, i) => {
         const isOpen = open.has(artist);
         const added = tracks.filter(({ uri }) => arriving.has(uri)).length;
-        const songsId = `${idBase}-${artist}`;
+        const songsId = `${idBase}-${i}`;
         return (
           <li key={artist}>
             <div className={styles.artist}>
               <button
                 type="button"
                 className={rows.row}
+                data-first-focus={i === 0 || undefined}
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? songsId : undefined}
                 data-uris={tracks.map(({ uri }) => uri).join(" ")}

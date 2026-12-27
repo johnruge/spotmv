@@ -67,7 +67,7 @@ export function Pane(props: PaneProps) {
       )
       .filter(({ tracks }) => tracks.length > 0);
   }, [grouping, list, matches]);
-  const fixed = grouping === "songs" ? 0 : all.filter(({ track }) => !canMove(track)).length;
+  const fixed = grouping === "songs" ? 0 : shown.filter(({ track }) => !canMove(track)).length;
   const arriving = useMemo(() => {
     const before = new Set(saved?.items.map(({ track }) => track.uri));
     return new Set(all.map(({ track }) => track.uri).filter((uri) => !before.has(uri)));
@@ -254,7 +254,7 @@ export function Pane(props: PaneProps) {
       )}
 
       {drag && drag.payload.kind !== "playlist" && (
-        <p className={styles.promise}>
+        <p className={styles.promise} data-top={!drag.up || undefined}>
           {drag.refusal ??
             `${drag.copy ? "Copy" : "Move"} ${songs(drag.payload.tracks.length)} here`}
           {!drag.refusal && !drag.copy && <small>Hold Alt or ⌥ to copy instead</small>}
@@ -265,6 +265,7 @@ export function Pane(props: PaneProps) {
 }
 
 function PaneMenu({
+  grouping,
   playlist: { id, name },
   list,
   onChange,
@@ -280,9 +281,11 @@ function PaneMenu({
 
   return (
     <Popover label={`Options for ${name}`} icon="more" className={styles.tool}>
-      <button type="button" disabled={list.items.length === 0} onClick={() => onSelectAll()}>
-        Select every song
-      </button>
+      {grouping === "songs" && (
+        <button type="button" disabled={list.items.length === 0} onClick={() => onSelectAll()}>
+          Select every song
+        </button>
+      )}
       {liked ? (
         <p>Spotify always keeps Liked Songs newest first, so they can’t be sorted.</p>
       ) : (

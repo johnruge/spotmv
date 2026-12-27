@@ -44,8 +44,9 @@ export function Backdrop() {
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
+      // A little slack, because two frames at 60 Hz come to almost exactly FRAME_MS.
       // Songs in the air need every frame to themselves.
-      if (now - last < FRAME_MS || document.documentElement.hasAttribute("data-dragging")) return;
+      if (now - last < FRAME_MS - 4 || document.documentElement.hasAttribute("data-dragging")) return;
       last = now;
       swell.x += (pointer.x - swell.x) * 0.14;
       swell.y += (pointer.y - swell.y) * 0.14;

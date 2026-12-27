@@ -25,6 +25,11 @@
   outline: none;
 }
 
+.pane:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
 .pane[data-over="ready"] {
   background: rgb(243 251 246 / 0.88);
   box-shadow: 0 0 0 2px var(--green);
@@ -288,6 +293,12 @@
   transform: translateX(-50%);
   width: max-content;
   pointer-events: none;
+}
+
+/* The songs in the air hang down over the bottom of the playlist. */
+.promise[data-top] {
+  top: 4.75rem;
+  bottom: auto;
 }
 
 .promise small {

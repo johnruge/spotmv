@@ -15,7 +15,7 @@ import { createPortal, flushSync } from "react-dom";
 import { Cover } from "@/components/ui/cover";
 import type { Track } from "@/lib/music/service";
 import styles from "./drag.module.css";
-import { Swarm, type Point } from "./swarm";
+import { hangsUp, Swarm, type Point } from "./swarm";
 
 /** What is being dragged. */
 export type Payload =
@@ -43,6 +43,8 @@ export interface Drag {
   readonly target: Target | null;
   /** Why it can't be dropped there, or null if it can. */
   readonly refusal: string | null;
+  /** Whether the songs hang above the pointer rather than below it. */
+  readonly up: boolean;
 }
 
 interface DragHandlers {
@@ -162,6 +164,7 @@ export function DragProvider({ check, drop, refuse, children }: DragHandlers & {
         copy: copyKey || (payload.kind === "tracks" && payload.copyOnly === true),
         target,
         refusal: target && handlers.current.check(payload, target),
+        up: hangsUp(y, window.innerHeight),
       };
       if (!sameDrag(current, next)) {
         current = next;
@@ -177,7 +180,7 @@ export function DragProvider({ check, drop, refuse, children }: DragHandlers & {
       for (const element of lifted) element.toggleAttribute("data-lifted", true);
       document.documentElement.toggleAttribute("data-dragging", true);
       window.getSelection()?.removeAllRanges();
-      current = { payload, underway: false, copy: false, target: null, refusal: null };
+      current = { payload, underway: false, copy: false, target: null, refusal: null, up: false };
       setDrag(current);
       setFlight({
         key: (flights.current += 1),
@@ -383,11 +386,12 @@ function landingSpot({ target }: { target: Target }, uri: string) {
   // The same list can be in the sidebar and on the desk. Aim for the one under the pointer.
   const element = document.querySelector<HTMLElement>("[data-landing]");
   const name = CSS.escape(uri);
-  // On its own, or as one of an artist's.
-  const row =
-    element?.querySelector<HTMLElement>(`[data-uri="${name}"]`) ??
-    element?.querySelector<HTMLElement>(`[data-uris~="${name}"]`);
-  if (row && isVisible(row)) {
+  // On its own, or as one of an artist's, whichever can be seen.
+  const rows = [`[data-uri="${name}"]`, `[data-uris~="${name}"]`].flatMap((selector) => [
+    ...(element?.querySelectorAll<HTMLElement>(selector) ?? []),
+  ]);
+  const row = rows.find(isVisible);
+  if (row) {
     const { left, top } = row.getBoundingClientRect();
     return { x: left, y: top, shrink: false };
   }
@@ -462,7 +466,7 @@ function targetAt({ x, y }: Point, payload: Payload): Target | null {
 function sameDrag(a: Drag, b: Drag): boolean {
   const place = ({ target }: Drag) =>
     target && (target.kind === "list" ? `list ${target.id}` : `slot ${target.index}`);
-  return a.underway === b.underway && a.copy === b.copy && a.refusal === b.refusal && place(a) === place(b);
+  return a.underway === b.underway && a.copy === b.copy && a.up === b.up && a.refusal === b.refusal && place(a) === place(b);
 }
 
 function cardsIn(layer: HTMLElement): HTMLElement[] {
