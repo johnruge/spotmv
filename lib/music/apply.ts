@@ -15,6 +15,8 @@ export interface Backup {
   readonly after: readonly ReadList[] | null;
   /** What was sent, or was about to be. Tells what the lists can hold when `after` is null. */
   readonly writes: readonly Write[];
+  /** What the lists held before the first of those. Not `before` when it was an undo. */
+  readonly start: readonly ReadList[];
 }
 
 export type Outcome =
@@ -34,8 +36,12 @@ export async function readList(service: MusicService, id: string): Promise<ReadL
   return readItems(service, await service.getPlaylist(id));
 }
 
-async function readItems(service: MusicService, { id, snapshotId }: Playlist): Promise<ReadList> {
-  return { id, snapshotId, items: await readAll((offset) => service.listItems(id, offset)) };
+async function readItems(
+  service: MusicService,
+  { id, snapshotId }: Playlist,
+  fresh = false,
+): Promise<ReadList> {
+  return { id, snapshotId, items: await readAll((offset) => service.listItems(id, offset, fresh)) };
 }
 
 /**
@@ -76,7 +82,10 @@ export async function undo(
     const read = backup.after ?? (await readAgain(service, before));
     after = before.map(({ id }) => read.find((list) => list.id === id)!);
     if (!backup.after) {
-      const edited = before.filter((list, i) => !couldBecome(list, backup.writes, after[i]!));
+      const edited = before.filter(({ id }, i) => {
+        const start = backup.start.find((list) => list.id === id);
+        return !start || !couldBecome(start, backup.writes, after[i]!);
+      });
       if (edited.length > 0) return { status: "outdated", listIds: edited.map(({ id }) => id) };
     }
     writes = planRestore(after, before);
@@ -133,12 +142,12 @@ async function stillThere(service: MusicService, lists: readonly ReadList[]): Pr
 }
 
 /** Whether a list holds what some of the writes, from the first one on, would have left in it. */
-function couldBecome(before: TrackList, writes: readonly Write[], now: TrackList): boolean {
+function couldBecome(start: TrackList, writes: readonly Write[], now: TrackList): boolean {
   const found = now.items.map(({ track }) => track.uri).join();
-  let uris: readonly string[] = before.items.map(({ track }) => track.uri);
+  let uris: readonly string[] = start.items.map(({ track }) => track.uri);
   if (uris.join() === found) return true;
   return writes
-    .filter(({ listId }) => listId === before.id)
+    .filter(({ listId }) => listId === start.id)
     .some((next) => (uris = afterWrite(uris, next)).join() === found);
 }
 
@@ -166,8 +175,10 @@ async function write(
   beforeWriting?: BeforeWriting,
 ): Promise<Outcome> {
   let outdated: ReadList[];
+  // Replacing deletes whatever it doesn't know about, so those are looked at song by song.
+  const replaced = new Set(writes.filter(({ kind }) => kind === "replace").map(({ listId }) => listId));
   try {
-    const checks = await Promise.all(expected.map((list) => isOutdated(service, list)));
+    const checks = await Promise.all(expected.map((list) => isOutdated(service, list, replaced.has(list.id))));
     outdated = expected.filter((_, i) => checks[i]);
   } catch (error) {
     return { status: "stopped", backup: null, error: asMusicError(error) };
@@ -194,14 +205,15 @@ async function write(
     onProgress(i + 1, writes.length);
   }
 
-  // Read again instead of assuming, because a write that failed may have arrived.
+  // Unknown after a failure: the last write may have arrived, and may not show yet.
+  // Undo then reads the lists again, and works out how far it got.
   let after: readonly ReadList[] | null = null;
   try {
-    after = await (failure ? readAgain(service, before) : readSettled(service, start, writes));
+    if (!failure) after = await readSettled(service, start, writes);
   } catch (error) {
-    failure ??= asMusicError(error);
+    failure = asMusicError(error);
   }
-  const backup = { before, after, writes };
+  const backup = { before, after, writes, start };
   return failure ? { status: "stopped", backup, error: failure } : { status: "done", backup };
 }
 
@@ -239,13 +251,11 @@ async function readSettled(
   return null;
 }
 
-async function isOutdated(service: MusicService, list: ReadList): Promise<boolean> {
-  if (list.id !== LIKED_SONGS) {
-    const { snapshotId } = await service.getPlaylist(list.id);
-    if (snapshotId === list.snapshotId) return false;
-  }
+async function isOutdated(service: MusicService, list: ReadList, thorough: boolean): Promise<boolean> {
+  const now = await service.getPlaylist(list.id);
+  if (!thorough && list.id !== LIKED_SONGS && now.snapshotId === list.snapshotId) return false;
   // Liked Songs has no snapshot, and a new name changes a playlist's, so compare what's in it.
-  return !sameTracks(list.items, (await readList(service, list.id)).items);
+  return !sameTracks(list.items, (await readItems(service, now, thorough)).items);
 }
 
 function asMusicError(error: unknown): MusicError {
@@ -261,13 +271,25 @@ export interface Library {
 
 /** Liked Songs, every playlist, and the songs in those that can be opened. */
 export async function readLibrary(service: MusicService): Promise<Library> {
-  const playlists = [
+  const found = [
     await service.getPlaylist(LIKED_SONGS),
     ...(await readAll((offset) => service.listPlaylists(offset))),
   ];
-  const lists = await Promise.all(
-    // The list of playlists already says which version each one is at.
-    playlists.filter(({ owned }) => owned).map((playlist) => readItems(service, playlist)),
+  const lists = new Map<string, ReadList>();
+  const playlists = await Promise.all(
+    found.map(async (playlist) => {
+      if (!playlist.owned) return playlist;
+      try {
+        // The list of playlists already says which version each one is at.
+        lists.set(playlist.id, await readItems(service, playlist));
+        return playlist;
+      } catch (error) {
+        // One that Spotify won't open shouldn't keep the others from showing.
+        const isShut = error instanceof MusicError && ["not_found", "forbidden"].includes(error.code);
+        if (!isShut || playlist.id === LIKED_SONGS) throw error;
+        return { ...playlist, owned: false };
+      }
+    }),
   );
-  return { playlists, lists: new Map(lists.map((list) => [list.id, list])) };
+  return { playlists, lists };
 }

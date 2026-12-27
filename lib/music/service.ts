@@ -11,7 +11,8 @@ export interface MusicService {
   /** The user's playlists. Liked Songs isn't among them: ask for it by id. */
   listPlaylists(offset?: number): Promise<Page<Playlist>>;
   getPlaylist(id: string): Promise<Playlist>;
-  listItems(id: string, offset?: number): Promise<Page<PlaylistItem>>;
+  /** `fresh` asks for what is there right now, not something read earlier. */
+  listItems(id: string, offset?: number, fresh?: boolean): Promise<Page<PlaylistItem>>;
 
   /** Adds at `position` (0 is the top), or at the end. Liked Songs takes no position. */
   addTracks(id: string, uris: readonly string[], position?: number): Promise<void>;

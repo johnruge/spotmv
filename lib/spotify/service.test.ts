@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { LIKED_SONGS, MusicError } from "@/lib/music/service";
+import { canSort } from "@/lib/music/tidy";
 import { createRequest, type Call } from "./request";
 import { SpotifyMusicService } from "./service";
 
@@ -74,6 +75,31 @@ test("Liked Songs is read again when a song was added on top", async () => {
   top = 2;
   await open();
   expect(calls).toHaveLength(5);
+});
+
+test("songs that arrive after the playlist changed aren't kept as the new version", async () => {
+  let version = "1";
+  let answer: ((page: unknown) => void) | null = null;
+  const { service } = serviceWith(({ path }) =>
+    path.endsWith("/items") ? new Promise((resolve) => (answer = resolve)) : playlist(version),
+  );
+  await service.getPlaylist("p");
+  const slow = service.listItems("p");
+  version = "2";
+  await service.getPlaylist("p");
+  answer!({ items: [song(1)], total: 1 });
+  await slow;
+
+  const now = service.listItems("p");
+  answer!({ items: [song(1), song(2)], total: 2 });
+  expect((await now).items).toHaveLength(2);
+});
+
+test("songs missing from Spotify's answer show as a gap, so the playlist can't be sorted", async () => {
+  const { service } = serviceWith(() => ({ items: [song(1)], total: 3 }));
+  const { items } = await service.listItems("p");
+  expect(items.map(({ track }) => track.kind)).toEqual(["song", "local", "local"]);
+  expect(canSort({ id: "p", items })).toBe(false);
 });
 
 test("once the quota is used up, nothing more is sent", async () => {

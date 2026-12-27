@@ -12,6 +12,10 @@ import type { SpotifyRequest } from "./request";
 /** Spotify can keep showing the old songs for a moment after a write. */
 const SETTLING = 10_000;
 
+const ARRIVING = 3_000;
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Stands in for an entry whose song Spotify no longer has. Like a local file, it can't be added back. */
 const UNAVAILABLE: Track = {
   uri: "spotify:local:unavailable",
@@ -61,15 +65,16 @@ export class SpotifyMusicService implements MusicService {
     return this.toPlaylist(await this.request({ path: `/playlists/${id}`, query: { fields } }));
   }
 
-  async listItems(id: string, offset = 0): Promise<Page<PlaylistItem>> {
+  async listItems(id: string, offset = 0, fresh = false): Promise<Page<PlaylistItem>> {
     const liked = id === LIKED_SONGS;
     const kept = this.kept.get(id);
     // Liked Songs has no version, so its first page is always read to work one out.
-    if (!(liked && offset === 0) && kept && kept.version === this.versions.get(id)) {
+    if (!fresh && !(liked && offset === 0) && kept && kept.version === this.versions.get(id)) {
       const page = kept.pages.get(offset);
       if (page) return page;
     }
 
+    const version = this.versions.get(id);
     const limit = liked ? 50 : 100;
     const query = { limit: String(limit), offset: String(offset) };
     const answer = await this.request(
@@ -77,11 +82,14 @@ export class SpotifyMusicService implements MusicService {
         ? { path: "/me/tracks", query }
         : { path: `/playlists/${id}/items`, query: { ...query, additional_types: "track,episode" } },
     );
-    const page = readPage(answer, offset, limit, toItem);
+    const page = padded(readPage(answer, offset, limit, toItem), offset, limit);
     if (liked && offset === 0) {
       // New songs go on top, so any change shows up here or in the total.
       const top = page.items.map(({ track, addedAt }) => track.uri + addedAt);
       this.versions.set(id, [page.total, ...top].join());
+    } else if (this.versions.get(id) !== version) {
+      // It changed while this was on its way, so there is no telling which version this is.
+      return page;
     }
     this.keep(id, offset, page);
     return page;
@@ -113,6 +121,10 @@ export class SpotifyMusicService implements MusicService {
   private async write(id: string, call: Parameters<SpotifyRequest>[0]): Promise<void> {
     try {
       await this.request(call);
+    } catch (error) {
+      // It may have arrived all the same, and then takes a moment to show.
+      if (error instanceof MusicError && error.code === "unavailable") await pause(ARRIVING);
+      throw error;
     } finally {
       // Even a write that failed may have arrived.
       this.kept.delete(id);
@@ -157,6 +169,17 @@ function readPage<T>(
     total,
     nextOffset: end < total ? end : null,
   };
+}
+
+/**
+ * If Spotify sends fewer songs than it says there are, the gap shows as songs
+ * that can't be added back. A playlist with those is never sorted, which would
+ * delete whatever wasn't seen.
+ */
+function padded(page: Page<PlaylistItem>, offset: number, limit: number): Page<PlaylistItem> {
+  const missing = Math.min(limit, page.total - offset) - page.items.length;
+  if (missing <= 0) return page;
+  return { ...page, items: [...page.items, ...Array(missing).fill({ addedAt: "", track: UNAVAILABLE })] };
 }
 
 function toItem(value: unknown): PlaylistItem {

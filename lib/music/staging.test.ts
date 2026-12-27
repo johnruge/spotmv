@@ -318,3 +318,27 @@ test("undo still brings songs back when the playlist they went to was deleted", 
   expect(await undo(service, backup, ignore)).toMatchObject({ status: "done" });
   expect((await readList(service, RAINY_DAY)).items.map(({ track }) => track.uri)).toEqual(inList(RAINY_DAY));
 });
+
+test("a write that failed but arrived can still be undone", async () => {
+  const arrives = new (class extends FakeMusicService {
+    lost = false;
+    override async replaceTracks(...args: Parameters<FakeMusicService["replaceTracks"]>): Promise<void> {
+      await super.replaceTracks(...args);
+      if (!this.lost) {
+        this.lost = true;
+        throw new MusicError("unavailable", "The answer got lost");
+      }
+    }
+  })(DEMO_LIBRARY);
+  const { lists } = await readLibrary(arrives);
+  const change = staged({ kind: "sort", listId: LONG, key: "title", descending: false });
+  const outcome = await applyProjection(arrives, lists, project(lists, change), ignore);
+  expect(outcome.status).toBe("stopped");
+  // The sort had cut the playlist to its first 100 songs.
+  expect((await readList(arrives, LONG)).items).toHaveLength(100);
+
+  const { backup } = outcome as { backup: Backup };
+  expect((await undo(arrives, backup, ignore)).status).toBe("done");
+  const now = (await readList(arrives, LONG)).items.map(({ track }) => track.uri);
+  expect(now).toEqual(inList(LONG));
+});
