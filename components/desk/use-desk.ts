@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyProjection,
+  goBack as sendReturn,
   readLibrary,
   rebase,
   returnMissing,
   undo as undoBackup,
   type Backup,
+  type BeforeWriting,
   type Library,
   type ReadList,
 } from "@/lib/music/apply";
+import { planReturn, withSave, type HistoryStore, type Save } from "@/lib/music/history";
 import { LIKED_SONGS, MusicError, type MusicService } from "@/lib/music/service";
 import { project, sameTracks, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
-import { changesCount, songs } from "./words";
+import { changesCount, describe, formatMoment, songs } from "./words";
 
 /** What the app is doing with the user's playlists right now. */
 export type Run =
@@ -20,6 +23,8 @@ export type Run =
   | {
       readonly status: "stopped";
       readonly undoing: boolean;
+      /** Whether it was going back to an earlier save. */
+      readonly returning?: boolean;
       readonly backup: Backup | null;
       readonly error: MusicError;
     }
@@ -47,10 +52,11 @@ const EMPTY: Projection = { lists: new Map(), steps: [] };
  * The user's library, the changes waiting to be saved, and what was saved.
  * Nothing here writes until `save` or `undo` is called.
  */
-export function useDesk(service: MusicService) {
+export function useDesk(service: MusicService, store: HistoryStore) {
   const [library, setLibrary] = useState<LibraryState>({ status: "loading" });
   const [changes, setChanges] = useState<readonly StagedChange[]>([]);
   const [history, setHistory] = useState<readonly Backup[]>([]);
+  const [saves, setSaves] = useState<readonly Save[]>([]);
   const [run, setRun] = useState<Run>(IDLE);
   const [notice, setNotice] = useState<Notice | null>(null);
   const nextId = useRef(1);
@@ -70,6 +76,19 @@ export function useDesk(service: MusicService) {
       current = false;
     };
   }, [service]);
+
+  useEffect(() => {
+    let current = true;
+    store.list().then(
+      (kept) => current && setSaves(kept),
+      () => {
+        // The library fails to load for the same reasons, and says so.
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [store]);
 
   const projection = useMemo(
     () => (library.status === "ready" ? project(library.lists, changes) : EMPTY),
@@ -139,11 +158,52 @@ export function useDesk(service: MusicService) {
     [nameOf, refresh],
   );
 
+  /**
+   * Keeps a save before its first write, so it can be gone back to even if the
+   * page closes halfway, and completes it once the lists have been read again.
+   */
+  const recorder = useCallback(
+    (what: readonly string[]) => {
+      const id = crypto.randomUUID();
+      const at = new Date().toISOString();
+      let kept: Save | null = null;
+      const uris = (list: ReadList) => list.items.map(({ track }) => track.uri);
+      const put = async (save: Save) => {
+        await store.put(save);
+        kept = save;
+        setSaves((now) => withSave(now, save));
+      };
+      const start: BeforeWriting = (lists) =>
+        put({
+          id,
+          at,
+          what: what.map((line) => line.slice(0, 500)),
+          lists: lists.map((list) => ({
+            id: list.id, name: nameOf(list.id).slice(0, 500), before: uris(list), after: null,
+          })),
+        });
+      const finish = async (after: readonly ReadList[] | null | undefined) => {
+        if (!kept || !after) return;
+        const lists = kept.lists.map((saved) => {
+          const list = after.find(({ id: listId }) => listId === saved.id);
+          return list ? { ...saved, after: uris(list) } : saved;
+        });
+        // What was kept before the first write is already enough to go back.
+        await put({ ...kept, lists }).catch(() => {});
+      };
+      return { start, finish };
+    },
+    [store, nameOf],
+  );
+
   /** Sends the waiting changes. Resolves to whether everything was saved. */
   const save = useCallback(async (): Promise<boolean> => {
     if (library.status !== "ready") return false;
     setRun({ status: "working", undoing: false, done: 0, total: 0 });
-    const outcome = await applyProjection(service, library.lists, projection, onProgress);
+    const active = projection.steps.filter(({ plan }) => plan.writes.length > 0);
+    const record = recorder(active.map((step) => describe(step, nameOf)));
+    const outcome = await applyProjection(service, library.lists, projection, onProgress, record.start);
+    if (outcome.status !== "outdated") await record.finish(outcome.backup?.after);
     switch (outcome.status) {
       case "outdated":
         await reportOutdated(outcome.listIds, null);
@@ -153,22 +213,23 @@ export function useDesk(service: MusicService) {
         setRun({ ...outcome, undoing: false });
         return false;
       case "done": {
-        const made = projection.steps.filter(({ plan }) => plan.writes.length > 0).length;
         await refresh(outcome.backup.after);
         setChanges([]);
         setHistory((now) => [...now, outcome.backup]);
         setRun(IDLE);
-        say(`Saved. ${changesCount(made)} made.`);
+        say(`Saved. ${changesCount(active.length)} made.`);
         return true;
       }
     }
-  }, [library, projection, service, onProgress, refresh, reportOutdated, say]);
+  }, [library, projection, service, nameOf, recorder, onProgress, refresh, reportOutdated, say]);
 
   /** Restores a backup, and says what the user ends up with. */
   const putBack = useCallback(
     async (backup: Backup, success: string) => {
       setRun({ status: "working", undoing: true, done: 0, total: 0 });
-      const outcome = await undoBackup(service, backup, onProgress);
+      const record = recorder(["Undid a save"]);
+      const outcome = await undoBackup(service, backup, onProgress, record.start);
+      if (outcome.status !== "outdated") await record.finish(outcome.backup?.after);
       if (outcome.status === "outdated") return reportOutdated(outcome.listIds, backup);
 
       await refresh(outcome.backup?.after ?? null);
@@ -187,7 +248,27 @@ export function useDesk(service: MusicService) {
         ].join(" "),
       );
     },
-    [service, nameOf, onProgress, refresh, reportOutdated, say],
+    [service, nameOf, recorder, onProgress, refresh, reportOutdated, say],
+  );
+
+  /** Has everything as it was before an earlier save. That's kept as a save too. */
+  const goBack = useCallback(
+    async (save: Save) => {
+      if (library.status !== "ready" || changes.length > 0) return;
+      const { changed, writes } = planReturn(saves, save.id, library.lists);
+      setRun({ status: "working", undoing: true, done: 0, total: 0 });
+      const record = recorder([`Went back to before ${formatMoment(save.at)}`]);
+      const now = changed.map(({ now: { id } }) => library.lists.get(id)!);
+      const outcome = await sendReturn(service, now, writes, onProgress, record.start);
+      if (outcome.status === "outdated") return reportOutdated(outcome.listIds, null);
+      await record.finish(outcome.backup?.after);
+      await refresh(outcome.backup?.after ?? null);
+      if (outcome.status === "stopped") return setRun({ ...outcome, undoing: false, returning: true });
+      setHistory((older) => [...older, outcome.backup]);
+      setRun(IDLE);
+      say(`Back to before ${formatMoment(save.at)}.`);
+    },
+    [library, changes, saves, service, recorder, onProgress, refresh, reportOutdated, say],
   );
 
   /** Saves that touched the same lists can't be undone once one of them couldn't be. */
@@ -201,7 +282,9 @@ export function useDesk(service: MusicService) {
     if (run.status !== "outdated" || !run.backup) return;
     const { backup } = run;
     setRun({ status: "working", undoing: true, done: 0, total: 0 });
-    const outcome = await returnMissing(service, backup, onProgress);
+    const record = recorder(["Added back missing songs"]);
+    const outcome = await returnMissing(service, backup, onProgress, record.start);
+    if (outcome.status !== "outdated") await record.finish(outcome.backup?.after);
     if (outcome.status === "outdated") return reportOutdated(outcome.listIds, backup);
     await refresh(null);
     if (outcome.status === "stopped") return setRun({ ...outcome, undoing: true });
@@ -209,7 +292,7 @@ export function useDesk(service: MusicService) {
     forget(backup);
     setRun(IDLE);
     say(count > 0 ? `Added back ${songs(count)}.` : "Nothing was missing.");
-  }, [run, service, onProgress, refresh, reportOutdated, forget, say]);
+  }, [run, service, recorder, onProgress, refresh, reportOutdated, forget, say]);
 
   /** Undoes the last save. */
   const undo = useCallback(async () => {
@@ -246,6 +329,8 @@ export function useDesk(service: MusicService) {
     run,
     notice,
     canUndo: history.length > 0,
+    saves,
+    goBack,
     nameOf,
     stage,
     unstage,

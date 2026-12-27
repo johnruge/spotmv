@@ -4,6 +4,7 @@ const SHAPES = {
   search: <><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></>,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
+  history: <><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.8M4.5 4.5v4.3h4.3" /><path d="M12 8v4.3l2.8 1.7" /></>,
   undo: <path d="M8.5 5 4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3" />,
   sidebar: <><rect x="3.5" y="5" width="17" height="14" rx="3" /><path d="M9.5 5v14" /></>,
   dense: <path d="M4 5.5h16M4 9.8h16M4 14.2h16M4 18.5h16" />,

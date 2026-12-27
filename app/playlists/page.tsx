@@ -31,7 +31,7 @@ export default async function PlaylistsPage({ searchParams }: PageProps<"/playli
       <Brand />
       <h1>Connect your Spotify</h1>
       <p>
-        Your sign-in stays on this computer, in a folder only you can open. Nothing in your playlists
+        Your sign-in is encrypted and stays on this computer. Nothing in your playlists
         changes until you review it and apply it.
       </p>
       {code && (

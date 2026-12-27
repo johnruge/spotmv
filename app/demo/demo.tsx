@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Desk } from "@/components/desk/desk";
 import { Popover } from "@/components/desk/popover";
 import { DEMO_LIBRARY, DEMO_OPEN } from "@/lib/music/demo-library";
+import { MemoryHistory } from "@/lib/music/history";
 import { FakeMusicService } from "@/lib/music/fake";
 import styles from "./demo.module.css";
 
@@ -32,15 +33,13 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 70));
  * reloading the page starts again. Nothing is sent to the server.
  */
 export function Demo() {
-  const [{ service, visit }, setLibrary] = useState(() => ({
-    service: new UnhurriedFake(DEMO_LIBRARY),
-    visit: 0,
-  }));
+  const [{ service, history, visit }, setVisit] = useState(() => startVisit(0));
 
   return (
     <Desk
       key={visit}
       service={service}
+      history={history}
       initialOpen={DEMO_OPEN}
       suggestion="SZA"
     >
@@ -53,7 +52,7 @@ export function Demo() {
           <p>The next save stops after one step, so you can see how it recovers.</p>
           <button
             type="button"
-            onClick={() => setLibrary({ service: new UnhurriedFake(DEMO_LIBRARY), visit: visit + 1 })}
+            onClick={() => setVisit(startVisit(visit + 1))}
           >
             Start over
           </button>
@@ -61,4 +60,8 @@ export function Demo() {
       </div>
     </Desk>
   );
+}
+
+function startVisit(visit: number) {
+  return { service: new UnhurriedFake(DEMO_LIBRARY), history: new MemoryHistory(), visit };
 }

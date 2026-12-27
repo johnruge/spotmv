@@ -50,7 +50,25 @@
 }
 
 .extra {
+  display: flex;
   justify-self: end;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.history {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--control);
+  box-shadow: var(--edge);
+  color: var(--quiet);
+}
+
+.history:hover {
+  color: var(--text);
 }
 
 .library {

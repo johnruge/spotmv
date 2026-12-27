@@ -3,12 +3,11 @@ import buttons from "@/components/ui/button.module.css";
 import { albumsOf, Mosaic } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
-import type { TrackList } from "@/lib/music/plan";
 import { LIKED_SONGS } from "@/lib/music/service";
 import { changedLists, type Lists, type Step } from "@/lib/music/staging";
 import styles from "./review.module.css";
 import type { DeskState } from "./use-desk";
-import { changesCount, describe, playlists, reason, songs } from "./words";
+import { changesCount, describe, playlists, reason, sameCount, songs } from "./words";
 
 /** Shows exactly what will change, then how saving goes and what to do if it stops. */
 export function Review({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onClose(): void }) {
@@ -143,8 +142,8 @@ function Changes({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onCl
 
       <footer className={styles.footer}>
         <p>
-          {changesCount(steps.length)} to {playlists(changed.length)}. You can undo this while the page is
-          open.
+          {changesCount(steps.length)} to {playlists(changed.length)}. You can go back afterwards, from
+          History.
         </p>
         <button
           type="button"
@@ -171,11 +170,11 @@ function Stopped({
   run: Extract<DeskState["run"], { status: "stopped" }>;
   onClose(): void;
 }) {
-  const { undoing, backup, error } = run;
+  const { undoing, returning, backup, error } = run;
   const { recover, dismissProblem, projection } = desk;
   // Only these add every song before removing any. Sorting takes a playlist apart first.
   const nothingLost =
-    !undoing && projection.steps.every(({ change: { kind } }) => kind !== "sort" && kind !== "dedupe");
+    !undoing && !returning && projection.steps.every(({ change: { kind } }) => kind !== "sort" && kind !== "dedupe");
   return (
     <Sheet key="stopped" label="Stopped partway" onClose={null}>
       <div className={styles.moment} role="alert">
@@ -191,7 +190,7 @@ function Stopped({
               ? "No songs were lost: each one is added to its new place before it leaves the old one, so a few may be in both."
               : "Some songs may be missing or out of order for now. The backup has every one of them."}
         </p>
-        {backup && <p>Choose before you close this page. The backup goes with it.</p>}
+        {backup && <p>Choose before you close this page.</p>}
         <div className={styles.choices}>
           {backup ? (
             <>
@@ -219,13 +218,6 @@ function Stopped({
       </div>
     </Sheet>
   );
-}
-
-/** A list that keeps its length was either put in another order or had songs swapped. */
-function sameCount(saved: TrackList, list: TrackList): string {
-  const before = new Set(saved.items.map(({ track }) => track.uri));
-  const added = list.items.filter(({ track }) => !before.has(track.uri)).length;
-  return added === 0 ? "New order" : `+${added} −${added}`;
 }
 
 /** Things about a change that could come as a surprise. */
