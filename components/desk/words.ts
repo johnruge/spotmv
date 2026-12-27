@@ -1,3 +1,4 @@
+import type { MusicError } from "@/lib/music/service";
 import type { Step } from "@/lib/music/staging";
 import type { SortKey } from "@/lib/music/tidy";
 
@@ -73,4 +74,31 @@ export function describeBriefly(step: Step, nameOf: (id: string) => string): str
 
 function sourceCount({ writes }: Step["plan"]): number {
   return new Set(writes.filter(({ kind }) => kind === "remove").map(({ listId }) => listId)).size;
+}
+
+/** Why something didn't work, in words that help. */
+export function reason({ code, retryAt }: MusicError): string {
+  switch (code) {
+    case "signed_out":
+      return "Your Spotify sign-in has ended. Connect again to carry on.";
+    case "quota_exceeded":
+      return `Spotify’s limit for this app has been reached. Try again ${retryAt ? `after ${formatMoment(retryAt)}` : "tomorrow"}.`;
+    case "forbidden":
+      return "Spotify didn’t allow that. The person who made the Spotify app needs Premium, and anyone else has to be added to it.";
+    case "not_found":
+      return "One of the playlists is gone.";
+    default:
+      return "Spotify couldn’t be reached.";
+  }
+}
+
+/** A time today, or a day and a time. */
+export function formatMoment(iso: string): string {
+  const at = new Date(iso);
+  const isToday = at.toDateString() === new Date().toDateString();
+  return at.toLocaleString("en", {
+    ...(!isToday && { weekday: "short", month: "short", day: "numeric" }),
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }

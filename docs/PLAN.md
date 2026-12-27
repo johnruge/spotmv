@@ -35,7 +35,7 @@ someone's own computer with their own Spotify app. The website never has it.
    leaves a duplicate, never a lost song.
 3. Tracks are the same only if their Spotify URI is the same.
 4. Save a backup before any write, and offer undo from it.
-5. Batch writes: 100 tracks for playlists, 50 for Liked Songs.
+5. Batch writes: 100 tracks for playlists, 40 for Liked Songs.
 6. Refuse to sort playlists that contain local files, because Spotify can't add
    them back. Undo leaves local files where they are and works around them.
 7. On `QUOTA_EXCEEDED`, stop. Don't retry. Tell the user when to come back.
@@ -97,15 +97,15 @@ steps that happen outside the code.
 
 ### Stage 2: your own Spotify, on your own computer
 
-- [ ] **09 Connect and read.** Sign in from a copy running locally, with PKCE so
+- [x] **09 Connect Spotify.** Sign in from a copy running locally, with PKCE so
   no secret is needed. Tokens stay on the server side and never reach the
-  browser. Reads are kept for a while to protect the quota, with a plain message
-  when it runs out. A disconnect button clears everything. The website has no
-  Spotify app, so none of this is switched on there.
-- [ ] **10 Save, with history.** Batched writes with the rules above. Every save
-  is kept in a local file, so any of them can be gone back to, even after
-  a restart. Going back is a save too, so it can be undone. (needs 09)
-  *By hand: try it on a throwaway playlist first.*
+  browser. Reads and writes with the rules above, at most a few at a time, and
+  a full stop when the quota runs out. A disconnect button clears everything. The
+  website has no Spotify app, so none of this is switched on there.
+  *By hand: try it on a throwaway playlist before merging.*
+- [ ] **10 Version history.** Every save is kept in a local file, so any of them
+  can be gone back to, even after a restart. Going back is a save too, so it can
+  be undone. (needs 09)
 - [ ] **11 Set-up guide.** A page on the website and a section in the README:
   how to run it with your own Spotify app, and what Spotify limits. (needs 10)
 

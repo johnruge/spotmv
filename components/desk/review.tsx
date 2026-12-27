@@ -4,11 +4,11 @@ import { albumsOf, Mosaic } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import type { TrackList } from "@/lib/music/plan";
-import { LIKED_SONGS, type MusicError } from "@/lib/music/service";
+import { LIKED_SONGS } from "@/lib/music/service";
 import { changedLists, type Lists, type Step } from "@/lib/music/staging";
 import styles from "./review.module.css";
 import type { DeskState } from "./use-desk";
-import { changesCount, describe, playlists, songs } from "./words";
+import { changesCount, describe, playlists, reason, songs } from "./words";
 
 /** Shows exactly what will change, then how saving goes and what to do if it stops. */
 export function Review({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onClose(): void }) {
@@ -219,19 +219,6 @@ function Stopped({
       </div>
     </Sheet>
   );
-}
-
-function reason({ code }: MusicError): string {
-  switch (code) {
-    case "quota_exceeded":
-      return "Spotify’s limit for this app has been reached. Try again tomorrow.";
-    case "forbidden":
-      return "Spotify didn’t allow one of the changes.";
-    case "not_found":
-      return "One of the playlists is gone.";
-    default:
-      return "The connection dropped.";
-  }
 }
 
 /** A list that keeps its length was either put in another order or had songs swapped. */

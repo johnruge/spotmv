@@ -2,11 +2,14 @@ import Link from "next/link";
 import { Flight } from "@/components/landing/flight";
 import { Brand } from "@/components/ui/brand";
 import buttons from "@/components/ui/button.module.css";
+import { clientId } from "@/lib/spotify/config";
 import styles from "./page.module.css";
 
 const REPO = "https://github.com/johnruge/spotmv";
 
 export default function Home() {
+  // Only true in a copy that someone runs with their own Spotify app.
+  const isMine = clientId() !== null;
   return (
     <main className={styles.page}>
       <nav className={styles.nav} aria-label="Main">
@@ -20,10 +23,23 @@ export default function Home() {
           spotmv opens your Spotify playlists side by side. Search for an artist, drop them on a
           playlist, and every one of their songs goes along.
         </p>
-        <Link href="/demo" className={`${buttons.primary} ${styles.cta}`}>
-          Try the demo
-        </Link>
-        <small>No account needed. The playlists in it are made up.</small>
+        {isMine ? (
+          <>
+            <Link href="/playlists" className={`${buttons.primary} ${styles.cta}`}>
+              Open your playlists
+            </Link>
+            <small>
+              Or <Link href="/demo">try the demo</Link>, with made-up playlists.
+            </small>
+          </>
+        ) : (
+          <>
+            <Link href="/demo" className={`${buttons.primary} ${styles.cta}`}>
+              Try the demo
+            </Link>
+            <small>No account needed. The playlists in it are made up.</small>
+          </>
+        )}
       </section>
 
       <Flight />
@@ -73,11 +89,12 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <h2>What’s next</h2>
+            <h2>Your own playlists</h2>
             <p>
-              Editing real playlists is the next piece. Spotify only opens an app to everyone when a
-              registered business runs it, so this site stays a demo. You will run spotmv on
-              your own computer, with your own free Spotify app.
+              Spotify only opens an app to everyone when a registered business runs it, so this site
+              is a demo. To edit your own playlists,{" "}
+              <a href={`${REPO}#use-it-with-your-own-playlists`}>run it on your own computer</a> with your
+              own Spotify app.
             </p>
           </div>
         </section>

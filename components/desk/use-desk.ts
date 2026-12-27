@@ -9,7 +9,7 @@ import {
   type Library,
   type ReadList,
 } from "@/lib/music/apply";
-import { LIKED_SONGS, type MusicError, type MusicService } from "@/lib/music/service";
+import { LIKED_SONGS, MusicError, type MusicService } from "@/lib/music/service";
 import { project, sameTracks, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
 import { changesCount, songs } from "./words";
 
@@ -37,7 +37,7 @@ export interface Notice {
 
 export type LibraryState =
   | { readonly status: "loading" }
-  | { readonly status: "failed" }
+  | { readonly status: "failed"; readonly error: MusicError }
   | ({ readonly status: "ready" } & Library);
 
 const IDLE: Run = { status: "idle" };
@@ -59,7 +59,12 @@ export function useDesk(service: MusicService) {
     let current = true;
     readLibrary(service).then(
       (loaded) => current && setLibrary({ status: "ready", ...loaded }),
-      () => current && setLibrary({ status: "failed" }),
+      (error) =>
+        current &&
+        setLibrary({
+          status: "failed",
+          error: error instanceof MusicError ? error : new MusicError("unavailable", "Couldn't read the library"),
+        }),
     );
     return () => {
       current = false;

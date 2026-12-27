@@ -1,6 +1,7 @@
 /**
  * Everything the app can ask of a music library. The demo and the tests use the
- * in-memory version in fake.ts. Real Spotify will be a second implementation.
+ * in-memory version in fake.ts. The user's own Spotify is reached through remote.ts,
+ * which asks this app's server, which asks lib/spotify/service.ts.
  *
  * Each write is one request, so it either happens completely or not at all.
  * Splitting a long list into requests is up to the caller, which then knows
@@ -25,7 +26,7 @@ export const LIKED_SONGS = "liked";
 
 /** The most tracks one write may carry. */
 export function writeLimit(id: string): number {
-  return id === LIKED_SONGS ? 50 : 100;
+  return id === LIKED_SONGS ? 40 : 100;
 }
 
 export interface Page<T> {
@@ -65,6 +66,8 @@ export interface Track {
 }
 
 export type MusicErrorCode =
+  /** Nobody is signed in, or the sign-in has ended. */
+  | "signed_out"
   | "not_found"
   | "forbidden"
   | "invalid_request"
@@ -76,6 +79,8 @@ export class MusicError extends Error {
   constructor(
     readonly code: MusicErrorCode,
     message: string,
+    /** When it's worth trying again, if Spotify said. ISO 8601. */
+    readonly retryAt?: string,
   ) {
     super(message);
     this.name = "MusicError";

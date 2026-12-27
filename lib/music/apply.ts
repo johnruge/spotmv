@@ -28,7 +28,10 @@ export type OnProgress = (done: number, total: number) => void;
 
 export async function readList(service: MusicService, id: string): Promise<ReadList> {
   // The snapshot comes first: a change made while reading then shows up as a mismatch.
-  const { snapshotId } = await service.getPlaylist(id);
+  return readItems(service, await service.getPlaylist(id));
+}
+
+async function readItems(service: MusicService, { id, snapshotId }: Playlist): Promise<ReadList> {
   return { id, snapshotId, items: await readAll((offset) => service.listItems(id, offset)) };
 }
 
@@ -170,7 +173,7 @@ async function write(
   // Read again instead of assuming, because a write that failed may have arrived.
   let after: readonly ReadList[] | null = null;
   try {
-    after = await readAgain(service, before);
+    after = await (failure ? readAgain(service, before) : readSettled(service, before.map(({ id }) => expected.find((list) => list.id === id)!), writes));
   } catch (error) {
     failure ??= asMusicError(error);
   }
@@ -182,12 +185,43 @@ function readAgain(service: MusicService, lists: readonly TrackList[]): Promise<
   return Promise.all(lists.map(({ id }) => readList(service, id)));
 }
 
-async function isOutdated(service: MusicService, list: ReadList): Promise<boolean> {
-  // Liked Songs has no snapshot, so compare what's in it.
-  if (list.id === LIKED_SONGS) {
-    return !sameTracks(list.items, (await readList(service, list.id)).items);
+/**
+ * Reads lists after every write went through. Spotify can keep showing the old
+ * songs for a moment, and a backup made from those would be wrong, so this waits
+ * for what was written to show up. Null if it doesn't. `start` is what they held
+ * before the first write.
+ */
+async function readSettled(
+  service: MusicService,
+  start: readonly ReadList[],
+  writes: readonly Write[],
+): Promise<readonly ReadList[] | null> {
+  const expected = start.map(({ id, items }) =>
+    writes
+      .filter(({ listId }) => listId === id)
+      .reduce<readonly string[]>(afterWrite, items.map(({ track }) => track.uri)),
+  );
+  for (const pause of [0, 500, 1500]) {
+    if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
+    const now = await readAgain(service, start);
+    const isSettled = now.every(({ id, items }, i) => {
+      const found = items.map(({ track }) => track.uri);
+      // Spotify picks the order of Liked Songs.
+      const inOrder = (uris: readonly string[]) => (id === LIKED_SONGS ? [...new Set(uris)].sort() : uris).join();
+      return inOrder(found) === inOrder(expected[i]!);
+    });
+    if (isSettled) return now;
   }
-  return (await service.getPlaylist(list.id)).snapshotId !== list.snapshotId;
+  return null;
+}
+
+async function isOutdated(service: MusicService, list: ReadList): Promise<boolean> {
+  if (list.id !== LIKED_SONGS) {
+    const { snapshotId } = await service.getPlaylist(list.id);
+    if (snapshotId === list.snapshotId) return false;
+  }
+  // Liked Songs has no snapshot, and a new name changes a playlist's, so compare what's in it.
+  return !sameTracks(list.items, (await readList(service, list.id)).items);
 }
 
 function asMusicError(error: unknown): MusicError {
@@ -208,7 +242,8 @@ export async function readLibrary(service: MusicService): Promise<Library> {
     ...(await readAll((offset) => service.listPlaylists(offset))),
   ];
   const lists = await Promise.all(
-    playlists.filter(({ owned }) => owned).map(({ id }) => readList(service, id)),
+    // The list of playlists already says which version each one is at.
+    playlists.filter(({ owned }) => owned).map((playlist) => readItems(service, playlist)),
   );
   return { playlists, lists: new Map(lists.map((list) => [list.id, list])) };
 }

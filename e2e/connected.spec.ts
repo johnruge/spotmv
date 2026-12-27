@@ -1,0 +1,64 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const MINE = "http://127.0.0.1:3101";
+
+/** Signs in without visiting Spotify: reads where the browser would be sent, and comes back from there. */
+async function connect(page: Page): Promise<void> {
+  await page.goto(`${MINE}/playlists`);
+  await expect(page.getByRole("link", { name: "Connect Spotify" })).toHaveAttribute("href", "/connect");
+  const leaving = await page.request.get(`${MINE}/connect`, { maxRedirects: 0 });
+  const asked = new URL(leaving.headers().location!);
+  expect(asked.origin).toBe("https://accounts.spotify.com");
+  expect(asked.searchParams.get("code_challenge_method")).toBe("S256");
+  expect(asked.searchParams.get("redirect_uri")).toBe(`${MINE}/callback`);
+
+  // Someone else's link back to us doesn't sign anyone in.
+  await page.goto(`${MINE}/callback?code=invented&state=guessed`);
+  await expect(page.getByRole("alert").first()).toContainText("couldn’t be reached");
+
+  const again = await page.request.get(`${MINE}/connect`, { maxRedirects: 0 });
+  const state = new URL(again.headers().location!).searchParams.get("state");
+  await page.goto(`${MINE}/callback?code=invented&state=${state}`);
+  await expect(page.getByRole("region", { name: "Long drive" })).toContainText("130 songs");
+}
+
+test("connecting, moving an artist for real, and disconnecting", async ({ page, context }) => {
+  await connect(page);
+
+  await page.getByRole("button", { name: "Move The Odds to a playlist" }).nth(1).click();
+  await page.keyboard.type("short");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Review" }).click();
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved");
+
+  // What Spotify has now, not just what the page shows.
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Long drive" })).toContainText("65 songs");
+  await expect(page.getByRole("region", { name: "Short walk" })).toContainText("71 songs");
+
+  // Nothing in the browser can read the sign-in.
+  expect(await page.evaluate(() => document.cookie)).toBe("");
+  const cookies = await context.cookies(MINE);
+  expect(cookies).toHaveLength(1);
+  expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+
+  await page.getByRole("button", { name: "Your Spotify" }).click();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByRole("heading", { name: "Connect your Spotify" })).toBeVisible();
+  expect((await page.request.get(`${MINE}/api/playlists`)).status()).toBe(401);
+});
+
+test("the routes refuse anyone else", async ({ request }) => {
+  const add = (base: string, headers?: Record<string, string>) =>
+    request.post(`${base}/api/playlists/short/items`, { headers, data: { uris: ["spotify:track:t1"] } });
+
+  expect((await request.get(`${MINE}/api/playlists`)).status()).toBe(401);
+  expect((await add(MINE, { origin: MINE })).status()).toBe(401);
+  // Another website, a domain pointed at this computer, and the public website.
+  expect((await add(MINE, { origin: "https://elsewhere.example" })).status()).toBe(404);
+  expect((await add(MINE, { host: "elsewhere.example:3101", origin: MINE })).status()).toBe(404);
+  expect((await add("http://localhost:3100")).status()).toBe(404);
+  expect((await request.get("http://localhost:3100/playlists")).status()).toBe(404);
+  expect((await request.get("http://localhost:3100/connect")).status()).toBe(404);
+});

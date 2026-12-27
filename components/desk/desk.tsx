@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Brand } from "@/components/ui/brand";
+import buttons from "@/components/ui/button.module.css";
 import { Icon } from "@/components/ui/icons";
-import type { MusicService } from "@/lib/music/service";
+import type { MusicError, MusicService } from "@/lib/music/service";
 import styles from "./desk.module.css";
 import { DragProvider, useDrag, type Payload, type Target } from "./drag";
 import { closeIn, openAt, openIn, resize, type Slots } from "./layouts";
@@ -17,15 +18,15 @@ import { Toolbar, type Density, type Grouping } from "./toolbar";
 import { Tray } from "./tray";
 import { useFocusHome } from "./use-focus-home";
 import { useDesk, type DeskState, type Notice } from "./use-desk";
-import { changesCount, describe } from "./words";
+import { changesCount, describe, reason } from "./words";
 
 const HELP_ID = "song-list-help";
 const NOT_YOURS = "You can only add to your own playlists";
 
 interface Props {
   readonly service: MusicService;
-  /** The playlists to start with. Null leaves a place empty. */
-  readonly initialOpen: Slots;
+  /** The playlists to start with. Null leaves a place empty. Without it, the first few open. */
+  readonly initialOpen?: Slots;
   /** An artist worth searching for, to show how it works. */
   readonly suggestion?: string;
   /** Extra controls for the end of the top bar. */
@@ -35,9 +36,13 @@ interface Props {
 /** The whole editing screen. It works with any MusicService. */
 export function Desk({ service, initialOpen, suggestion, children }: Props) {
   const desk = useDesk(service);
-  const [slots, setSlots] = useState<Slots>(initialOpen);
+  const [chosen, setSlots] = useState<Slots | null>(initialOpen ?? null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const { library, projection, stage, say } = desk;
+  const slots = useMemo(() => {
+    if (chosen || library.status !== "ready") return chosen ?? [null, null, null];
+    return resize(library.playlists.filter(({ owned }) => owned).map(({ id }) => id).slice(0, 3), 3);
+  }, [chosen, library]);
 
   function check(payload: Payload, target: Target): string | null {
     if (target.kind === "slot" || payload.kind === "playlist") return null;
@@ -73,7 +78,7 @@ export function Desk({ service, initialOpen, suggestion, children }: Props) {
   }
 
   if (library.status !== "ready") {
-    return library.status === "loading" ? <Skeleton panes={slots.length} /> : <LoadFailed />;
+    return library.status === "loading" ? <Skeleton panes={slots.length} /> : <LoadFailed error={library.error} />;
   }
   return (
     <DragProvider check={check} drop={drop} refuse={refuse}>
@@ -328,16 +333,23 @@ function Skeleton({ panes }: { panes: number }) {
           <div key={i} className={styles.bone} />
         ))}
       </div>
-      <div className={styles.tray} />
+      <div className={styles.tray}>
+        <p className={styles.loading}>Reading your playlists</p>
+      </div>
     </main>
   );
 }
 
-function LoadFailed() {
+function LoadFailed({ error }: { error: MusicError }) {
   return (
     <main className={styles.failed} role="alert">
       <h1>Your playlists couldn’t be loaded</h1>
-      <p>Reload the page to try again.</p>
+      <p>{reason(error)}</p>
+      {error.code === "signed_out" && (
+        <a href="/connect" className={buttons.primary}>
+          Connect Spotify
+        </a>
+      )}
     </main>
   );
 }
