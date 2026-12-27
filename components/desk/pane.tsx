@@ -5,10 +5,11 @@ import { Icon } from "@/components/ui/icons";
 import { SearchField } from "@/components/ui/search-field";
 import { canMove } from "@/lib/music/move";
 import type { TrackList as List } from "@/lib/music/plan";
-import { artistsIn, matcher, matchesTrack } from "@/lib/music/search";
+import { artistsIn, matcher, matchesTrack, orderArtists, type ArtistOrder } from "@/lib/music/search";
 import { LIKED_SONGS, type Playlist } from "@/lib/music/service";
 import type { Change } from "@/lib/music/staging";
-import { planRemoveDuplicates } from "@/lib/music/tidy";
+import { canSort, planRemoveDuplicates } from "@/lib/music/tidy";
+import { ArtistCard, ArtistGrid } from "./artist-card";
 import { ArtistList } from "./artist-list";
 import { useBeginDrag, type Drag } from "./drag";
 import styles from "./pane.module.css";
@@ -43,6 +44,7 @@ export function Pane(props: PaneProps) {
   const beginDrag = useBeginDrag();
   const [filter, setFilter] = useState("");
   const [finding, setFinding] = useState(false);
+  const [order, setOrder] = useState<ArtistOrder>("songs");
   const findButton = useRef<HTMLButtonElement>(null);
   const all = useMemo(() => list?.items ?? [], [list]);
   const albums = useMemo(() => albumsOf(all), [all]);
@@ -57,7 +59,7 @@ export function Pane(props: PaneProps) {
   );
   const groups = useMemo(() => {
     if (grouping === "songs" || !list) return [];
-    const everyone = artistsIn([list]);
+    const everyone = orderArtists(artistsIn([list]), order);
     if (!matches) return everyone;
     // Everything by an artist who matches, and otherwise only the songs that do.
     return everyone
@@ -67,7 +69,7 @@ export function Pane(props: PaneProps) {
           : { ...artist, tracks: artist.tracks.filter(({ name, album }) => matches(name) || matches(album)) },
       )
       .filter(({ tracks }) => tracks.length > 0);
-  }, [grouping, list, matches]);
+  }, [grouping, list, matches, order]);
   const fixed = grouping === "songs" ? 0 : shown.filter(({ track }) => !canMove(track)).length;
   const arriving = useMemo(() => {
     const before = new Set(saved?.items.map(({ track }) => track.uri));
@@ -140,6 +142,7 @@ export function Pane(props: PaneProps) {
               <Icon name="search" />
             </button>
           )}
+          {list && all.length > 0 && <SortMenu {...props} list={list} order={order} onOrder={setOrder} />}
           {list && <PaneMenu {...props} list={list} onSelectAll={() => onSelect(movableUris(all))} />}
           <button type="button" className={styles.tool} aria-label={`Close ${name}`} onClick={onClose}>
             <Icon name="close" />
@@ -165,25 +168,26 @@ export function Pane(props: PaneProps) {
       )}
 
       {artists.length > 0 && (
-        <ul className={styles.artists} aria-label="Artists found">
-          {artists.map((artist) => (
-            <li key={artist.name}>
-              <button
-                type="button"
-                className={styles.artist}
-                title={`Drag every song by ${artist.name}, or click to choose where they go`}
-                onPointerDown={(event) =>
-                  beginDrag(event, () => ({ kind: "tracks", from: id, tracks: artist.tracks }))
-                }
-                onClick={() => onSend(artist.tracks.map(({ uri }) => uri), false)}
-              >
-                <Icon name="person" size={15} />
-                {artist.name}
-                <b>{artist.tracks.length}</b>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className={styles.artists}>
+          <ArtistGrid label="Artists found">
+            {artists.map((artist) => (
+              <li key={artist.name}>
+                <ArtistCard
+                  artist={artist.name}
+                  tracks={artist.tracks}
+                  title="Drag to move every song, or click to choose where they go"
+                  onPointerDown={(event) =>
+                    beginDrag(event, () => ({ kind: "tracks", from: id, tracks: artist.tracks }))
+                  }
+                  onClick={() => onSend(artist.tracks.map(({ uri }) => uri), false)}
+                >
+                  {songs(artist.tracks.length)}
+                </ArtistCard>
+              </li>
+            ))}
+          </ArtistGrid>
+          <p>Drag an artist to another playlist to take all their songs.</p>
+        </div>
       )}
 
       {grouping === "songs" && shown.length > 0 && (
@@ -268,6 +272,49 @@ export function Pane(props: PaneProps) {
   );
 }
 
+function SortMenu({
+  grouping,
+  playlist: { id, name },
+  list,
+  order,
+  onOrder,
+  onChange,
+}: PaneProps & { list: List; order: ArtistOrder; onOrder(order: ArtistOrder): void }) {
+  return (
+    <Popover label={`Sort ${name}`} icon="sort" className={styles.tool}>
+      {grouping === "artists" && (
+        <>
+          <h3>Show artists by</h3>
+          {(["songs", "name"] as const).map((key) => (
+            <button key={key} type="button" aria-pressed={key === order} onClick={() => onOrder(key)}>
+              {key === "songs" ? "Most songs" : "Name, A to Z"}
+            </button>
+          ))}
+        </>
+      )}
+      <h3>Put the songs in order</h3>
+      {canSort(list) ? (
+        SORTS.map(({ key, descending, label }) => (
+          <button
+            key={label}
+            type="button"
+            disabled={list.items.length < 2}
+            onClick={() => onChange({ kind: "sort", listId: id, key, descending })}
+          >
+            {label}
+          </button>
+        ))
+      ) : (
+        <p>
+          {id === LIKED_SONGS
+            ? "Spotify always keeps Liked Songs newest first."
+            : "This playlist has local files, which Spotify can’t add back in a new order."}
+        </p>
+      )}
+    </Popover>
+  );
+}
+
 function PaneMenu({
   grouping,
   playlist: { id, name },
@@ -281,8 +328,6 @@ function PaneMenu({
     const [count] = planRemoveDuplicates(list).counts;
     return count ? count.before - count.after : 0;
   }, [liked, list]);
-  const hasLocalFiles = list.items.some(({ track }) => track.kind === "local");
-
   return (
     <Popover label={`Options for ${name}`} icon="more" className={styles.tool}>
       {grouping === "songs" && (
@@ -290,33 +335,10 @@ function PaneMenu({
           Select every song
         </button>
       )}
-      {liked ? (
-        <p>Spotify always keeps Liked Songs newest first, so they can’t be sorted.</p>
-      ) : (
-        <>
-          <button
-            type="button"
-            disabled={extra === 0}
-            onClick={() => onChange({ kind: "dedupe", listId: id })}
-          >
-            {extra === 0 ? "No duplicates" : `Remove ${extra === 1 ? "1 duplicate" : `${extra} duplicates`}`}
-          </button>
-          <h3>Sort</h3>
-          {hasLocalFiles ? (
-            <p>This playlist has local files, which Spotify can’t add back in a new order.</p>
-          ) : (
-            SORTS.map(({ key, descending, label }) => (
-              <button
-                key={label}
-                type="button"
-                disabled={list.items.length < 2}
-                onClick={() => onChange({ kind: "sort", listId: id, key, descending })}
-              >
-                {label}
-              </button>
-            ))
-          )}
-        </>
+      {!liked && (
+        <button type="button" disabled={extra === 0} onClick={() => onChange({ kind: "dedupe", listId: id })}>
+          {extra === 0 ? "No duplicates" : `Remove ${extra === 1 ? "1 duplicate" : `${extra} duplicates`}`}
+        </button>
       )}
     </Popover>
   );

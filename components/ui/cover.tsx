@@ -103,9 +103,9 @@ export const Mosaic = memo(function Mosaic({
 });
 
 /** The covers of up to three albums, fanned out like cards. Stands for an artist. */
-export function CoverStack({ albums }: { albums: readonly string[] }) {
+export function CoverStack({ albums, className = "" }: { albums: readonly string[]; className?: string }) {
   return (
-    <span className={styles.stack} aria-hidden="true">
+    <span className={`${styles.stack} ${className}`} aria-hidden="true">
       {albums.slice(0, 3).map((album) => (
         <Cover key={album} album={album} />
       ))}

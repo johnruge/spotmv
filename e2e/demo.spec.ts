@@ -17,6 +17,7 @@ test.afterEach(() => {
 });
 
 test("dragging an artist gathers their songs, and nothing is saved until it's applied", async ({ page }) => {
+  await showSongs(page);
   await page.getByLabel("Search every playlist").fill("sza");
   const artist = page.getByRole("button", { name: /^SZA \d+ songs/ });
   await expect(artist).toContainText("20 songs in 8 playlists");
@@ -41,6 +42,7 @@ test("dragging an artist gathers their songs, and nothing is saved until it's ap
 });
 
 test("a save that stops halfway loses nothing and can be put back", async ({ page }) => {
+  await showSongs(page);
   await page.getByRole("button", { name: "Demo options" }).click();
   await page.getByRole("button", { name: "Drop the connection halfway" }).click();
   await drag(page, songsIn(page, "Road trip").first(), pane(page, "Slow Sunday"));
@@ -58,6 +60,7 @@ test("a save that stops halfway loses nothing and can be put back", async ({ pag
 });
 
 test("songs can be moved with only the keyboard", async ({ page }) => {
+  await showSongs(page);
   await page.getByRole("listbox", { name: "Songs in Road trip" }).focus();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Shift+ArrowDown");
@@ -71,6 +74,7 @@ test("songs can be moved with only the keyboard", async ({ page }) => {
 });
 
 test("an artist can be gathered with only the keyboard", async ({ page }) => {
+  await showSongs(page);
   await page.keyboard.press("/");
   await page.keyboard.type("sza");
   await page.keyboard.press("ArrowDown");
@@ -85,8 +89,7 @@ test("an artist can be gathered with only the keyboard", async ({ page }) => {
   await expect(pane(page, "New playlist")).toContainText("0 songs");
 });
 
-test("a playlist can be shown as artists, and dragging one takes all their songs", async ({ page }) => {
-  await page.getByRole("button", { name: "Artists", exact: true }).click();
+test("a playlist opens as artists, and dragging one takes all their songs", async ({ page }) => {
   const artists = page.getByRole("list", { name: "Artists in Slow Sunday" });
   await drag(page, artists.getByRole("button", { name: /^SZA 11 songs/ }), pane(page, "New playlist"));
 
@@ -96,7 +99,17 @@ test("a playlist can be shown as artists, and dragging one takes all their songs
   await expect(page.getByRole("list", { name: "Songs by SZA" }).getByRole("listitem")).toHaveCount(11);
 });
 
+test("an artist found in a playlist can be dragged from the search", async ({ page }) => {
+  await showSongs(page);
+  await pane(page, "Slow Sunday").getByRole("button", { name: "Search Slow Sunday" }).click();
+  await page.keyboard.type("sza");
+  const found = page.getByRole("list", { name: "Artists found" });
+  await drag(page, found.getByRole("button", { name: /^SZA 11 songs/ }), pane(page, "New playlist"));
+  await expect(songsIn(page, "New playlist")).toHaveCount(11);
+});
+
 test("someone else's playlist refuses songs", async ({ page }) => {
+  await showSongs(page);
   await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));
   await expect(page.getByRole("button", { name: "Review" })).toBeHidden();
   await expect(pane(page, "Road trip")).toContainText("28 songs");
@@ -110,6 +123,10 @@ test("up to six playlists open side by side", async ({ page }) => {
     "Road trip", "Slow Sunday", "New playlist", "Rainy day", "Late shift", "Gym, no skips",
   ]);
 });
+
+async function showSongs(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Songs", exact: true }).click();
+}
 
 function pane(page: Page, name: string): Locator {
   return page.getByRole("region", { name, exact: true });

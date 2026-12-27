@@ -35,7 +35,7 @@
   font-weight: 600;
 }
 
-.results ul {
+.results ul:not([class]) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
 }
@@ -59,4 +59,9 @@
   padding: 0.5rem 0.875rem;
   background: var(--surface);
   border-top: 1px solid var(--line);
+}
+
+/* "20 songs in 8 playlists" is worth a second line. */
+.results li small {
+  white-space: normal;
 }

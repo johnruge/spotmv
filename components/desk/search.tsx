@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type Ref } from "react";
-import { albumsOf, Cover, CoverStack } from "@/components/ui/cover";
+import { Cover } from "@/components/ui/cover";
 import { SearchField } from "@/components/ui/search-field";
 import { artistsIn, searchLibrary, type ArtistMatch } from "@/lib/music/search";
 import type { Track } from "@/lib/music/service";
+import { ArtistCard, ArtistGrid } from "./artist-card";
 import { useBeginDrag } from "./drag";
 import { PlaylistRow, type LibraryState } from "./library";
 import rows from "./rows.module.css";
@@ -124,28 +125,23 @@ export function Search({
         {artists.length > 0 && (
           <section>
             <h2>{isSearching ? "Artists" : "Your top artists"}</h2>
-            <ul>
+            <ArtistGrid>
               {artists.slice(0, MAX_ARTISTS).map((artist) => (
                 <li key={artist.name}>
-                  <button
-                    type="button"
-                    className={rows.row}
+                  <ArtistCard
+                    artist={artist.name}
+                    tracks={artist.tracks}
+                    title={`${songs(artist.tracks.length)} in ${countPlaylists(artist.listCount)}`}
                     onPointerDown={(event) =>
                       beginDrag(event, () => ({ kind: "artist", artist: artist.name, tracks: artist.tracks }))
                     }
                     onClick={() => onSendArtist(artist)}
                   >
-                    <CoverStack albums={albumsOf(artist.tracks.map((track) => ({ track })))} />
-                    <span className={rows.text}>
-                      <b>{artist.name}</b>
-                      <small>
-                        {songs(artist.tracks.length)} in {countPlaylists(artist.listCount)}
-                      </small>
-                    </span>
-                  </button>
+                    {songs(artist.tracks.length)} in {countPlaylists(artist.listCount)}
+                  </ArtistCard>
                 </li>
               ))}
-            </ul>
+            </ArtistGrid>
           </section>
         )}
 
