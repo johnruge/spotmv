@@ -1,0 +1,91 @@
+.search {
+  position: relative;
+  outline: none;
+}
+
+.results {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  left: 0;
+  max-height: min(36rem, calc(100dvh - 9rem));
+  padding: 0.375rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 3.5rem;
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--float);
+  backdrop-filter: blur(1.5rem) saturate(1.6);
+  transition: opacity 0.16s ease, transform 0.25s var(--ease);
+}
+
+.results[inert] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-0.375rem);
+  /* Stays visible to fade out, but can take focus as soon as it opens. */
+  transition: opacity 0.16s ease, transform 0.25s var(--ease), visibility 0.16s;
+}
+
+.results h2 {
+  padding: 0.625rem 0.5rem 0.25rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.results ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+}
+
+.results li {
+  min-width: 0;
+}
+
+.stack {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.stack > * {
+  position: absolute;
+  top: 0.25rem;
+  left: 0;
+  width: 2rem;
+  height: 2rem;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+.stack > :nth-child(1) {
+  z-index: 2;
+}
+
+.stack > :nth-child(2) {
+  z-index: 1;
+  transform: translate(0.4375rem, 0.125rem) rotate(8deg);
+}
+
+.stack > :nth-child(3) {
+  transform: translate(0.8125rem, 0.3125rem) rotate(16deg);
+}
+
+.note,
+.footer {
+  padding: 0.5rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+/* Stays in view, with the panel's own padding cancelled so no row shows below it. */
+.footer {
+  position: sticky;
+  bottom: -0.375rem;
+  margin: 0.375rem -0.375rem -0.375rem;
+  padding: 0.5rem 0.875rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}

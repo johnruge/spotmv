@@ -1,12 +1,15 @@
 import buttons from "@/components/ui/button.module.css";
+import { albumsOf, Mosaic } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icons";
-import type { Step } from "@/lib/music/staging";
+import { LIKED_SONGS } from "@/lib/music/service";
+import type { Lists, Step } from "@/lib/music/staging";
 import styles from "./tray.module.css";
-import { describe } from "./words";
+import { changesCount, describe, describeBriefly } from "./words";
 
-/** The changes that are waiting, and the way to saving them. */
+/** The changes that are waiting on the left, and what to do about them in the middle. */
 export function Tray({
   steps,
+  lists,
   nameOf,
   canUndoSave,
   suggestion,
@@ -17,6 +20,7 @@ export function Tray({
   onUndoSave,
 }: {
   steps: readonly Step[];
+  lists: Lists;
   nameOf: (id: string) => string;
   canUndoSave: boolean;
   suggestion: string | null;
@@ -29,50 +33,56 @@ export function Tray({
   const last = steps.at(-1);
   if (!last) {
     return (
-      <div className={styles.tray} data-empty>
+      <>
         <p className={styles.hint}>
           {suggestion ? (
             <>
-              Try it: search for{" "}
-              <button type="button" className={styles.suggestion} onClick={onSuggestion}>
+              New here? Search for{" "}
+              <button type="button" onClick={onSuggestion}>
                 {suggestion}
-              </button>
-              , then drag the artist onto a playlist
+              </button>{" "}
+              and drag the artist onto a playlist.
             </>
           ) : (
             "Drag songs between playlists. Nothing is saved until you apply it."
           )}
         </p>
         {canUndoSave && (
-          <button type="button" className={buttons.quiet} onClick={onUndoSave}>
-            <Icon name="undo" size={16} />
-            Undo last save
-          </button>
+          <div className={styles.actions}>
+            <button type="button" className={buttons.quiet} onClick={onUndoSave}>
+              <Icon name="undo" size={16} />
+              Undo last save
+            </button>
+          </div>
         )}
-      </div>
+      </>
     );
   }
+  const { change } = last;
+  const listId = "to" in change ? change.to : change.listId;
   return (
-    <div className={styles.tray}>
-      <span key={steps.length} className={styles.count} aria-hidden="true">
-        {steps.length}
-      </span>
-      <p className={styles.text}>
-        <b>{describe(last, nameOf)}</b>
-        <small>
-          {steps.length > 1 && `and ${steps.length - 1} more. `}
-          Nothing is saved until you apply it.
-        </small>
-      </p>
-      <button type="button" className={styles.icon} aria-label="Take back the last change" title="Take back the last change" onClick={onTakeBack}>
-        <Icon name="undo" />
-      </button>
-      <button type="button" className={`${buttons.quiet} ${styles.discard}`} onClick={onDiscard}>
-        Discard
-      </button>
-      <button type="button" className={buttons.primary} onClick={onReview}>
-        Review
-      </button>
-    </div>
+    <>
+      <div key={steps.length} className={styles.latest}>
+        <Mosaic albums={albumsOf(lists.get(listId)?.items ?? [])} liked={listId === LIKED_SONGS} />
+        <p>
+          <b title={describe(last, nameOf)}>{describeBriefly(last, nameOf)}</b>
+          <small>
+            {steps.length > 1 && `and ${steps.length - 1} more. `}
+            Not saved yet
+          </small>
+        </p>
+      </div>
+      <div className={styles.actions}>
+        <button type="button" className={styles.icon} aria-label="Take back the last change" title="Take back the last change" onClick={onTakeBack}>
+          <Icon name="undo" />
+        </button>
+        <button type="button" className={buttons.primary} onClick={onReview}>
+          Review {changesCount(steps.length)}
+        </button>
+        <button type="button" className={styles.discard} onClick={onDiscard}>
+          Discard
+        </button>
+      </div>
+    </>
   );
 }

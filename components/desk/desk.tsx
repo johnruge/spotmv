@@ -1,16 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { tintOf } from "@/components/ui/cover-art";
+import { Brand } from "@/components/ui/brand";
 import { Icon } from "@/components/ui/icons";
 import type { MusicService } from "@/lib/music/service";
-import type { Lists } from "@/lib/music/staging";
 import styles from "./desk.module.css";
 import { DragProvider, useDrag, type Payload, type Target } from "./drag";
 import { closeIn, openAt, openIn, resize, type Slots } from "./layouts";
-import { LibraryPanel } from "./library";
+import { LibraryPanel, type LibraryState } from "./library";
 import { Pane } from "./pane";
 import { Review } from "./review";
+import { Search } from "./search";
 import { Send, type Parcel } from "./send";
 import { Toolbar, type Density } from "./toolbar";
 import { Tray } from "./tray";
@@ -27,7 +28,7 @@ interface Props {
   readonly initialOpen: Slots;
   /** An artist worth searching for, to show how it works. */
   readonly suggestion?: string;
-  /** Extra controls for the end of the toolbar. */
+  /** Extra controls for the end of the top bar. */
   readonly children?: ReactNode;
 }
 
@@ -118,8 +119,9 @@ function Surface({
 }) {
   const drag = useDrag();
   const [density, setDensity] = useState<Density>("comfortable");
-  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [narrow, setNarrow] = useState(false);
   const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
   const [parcel, setParcel] = useState<Parcel | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [hasStaged, setHasStaged] = useState(false);
@@ -133,22 +135,34 @@ function Surface({
     if (last) unstage(last.id);
   };
   const focusSearch = () => {
-    setLibraryOpen(true);
-    // The library may only just be appearing.
-    requestAnimationFrame(() => search.current?.focus());
+    setSearching(true);
+    search.current?.focus();
   };
   useShortcuts({ search: focusSearch, takeBack });
   // The tip has done its job once something has been staged.
   if (changes.length > 0 && !hasStaged) setHasStaged(true);
-  useGlow(slots, saved);
+  // What's being dragged needs somewhere to go, so the results step aside.
+  if (searching && drag?.underway) setSearching(false);
   useFocusHome();
   useShowOpened(slots);
   // The backup is only in memory, so leaving now could cost songs.
   useStayWhile(run.status === "working" || ("backup" in run && run.backup !== null));
   const last = steps.at(-1);
 
+  const shelf: LibraryState = {
+    playlists,
+    saved,
+    lists,
+    open,
+    drag,
+    onToggle: (id) => {
+      setSlots(open.has(id) ? closeIn(slots, id) : openIn(slots, id));
+      setSearching(false);
+    },
+  };
+
   return (
-    <main className={styles.desk} data-density={density} data-library={libraryOpen || undefined}>
+    <main className={styles.desk} data-density={density} data-narrow={narrow || undefined}>
       <h1 className="visually-hidden">Your playlists</h1>
       <p id={HELP_ID} className="visually-hidden">
         Arrow keys move, Space selects, and Shift with the arrows selects several. M moves the selected
@@ -159,17 +173,17 @@ function Surface({
           ? `${describe(last, desk.nameOf)}. ${changesCount(steps.length)} waiting to be saved.`
           : "No changes are waiting."}
       </p>
-      <div className={styles.library}>
-        <LibraryPanel
-          playlists={playlists}
-          saved={saved}
-          lists={lists}
-          open={open}
-          drag={drag}
+      <header className={styles.top}>
+        <Link href="/" className={styles.brand}>
+          <Brand />
+        </Link>
+        <Search
+          library={shelf}
           query={query}
-          searchRef={search}
-          onSearch={setQuery}
-          onToggle={(id) => setSlots(open.has(id) ? closeIn(slots, id) : openIn(slots, id))}
+          open={searching}
+          inputRef={search}
+          onQuery={setQuery}
+          onOpen={setSearching}
           onSendArtist={({ name, tracks }) =>
             setParcel({ kind: "artist", artist: name, count: tracks.length, copy: false })
           }
@@ -177,19 +191,11 @@ function Surface({
             setParcel({ kind: "tracks", from, uris: [track.uri], copy: true, copyOnly: true })
           }
         />
-      </div>
+        <div className={styles.extra}>{children}</div>
+      </header>
 
-      <div className={styles.toolbar}>
-        <Toolbar
-          count={slots.length}
-          density={density}
-          libraryOpen={libraryOpen}
-          onCount={(count) => setSlots(resize(slots, count))}
-          onDensity={setDensity}
-          onLibrary={() => setLibraryOpen(!libraryOpen)}
-        >
-          {children}
-        </Toolbar>
+      <div className={styles.library}>
+        <LibraryPanel library={shelf} narrow={narrow} onNarrow={() => setNarrow(!narrow)} />
       </div>
 
       <div className={styles.panes} data-views={slots.length} data-scroller>
@@ -221,20 +227,29 @@ function Surface({
         })}
       </div>
 
-      <div className={styles.tray} role="group" aria-label="Changes" tabIndex={-1} data-focus-home>
-        <Tray
-          steps={steps}
-          nameOf={desk.nameOf}
-          canUndoSave={desk.canUndo}
-          suggestion={hasStaged ? null : suggestion}
-          onSuggestion={() => {
-            setQuery(suggestion ?? "");
-            focusSearch();
-          }}
-          onTakeBack={takeBack}
-          onDiscard={desk.discard}
-          onReview={() => setReviewing(true)}
-          onUndoSave={() => void desk.undo()}
+      <div className={styles.bar}>
+        <div className={styles.tray} role="group" aria-label="Changes" tabIndex={-1} data-focus-home>
+          <Tray
+            steps={steps}
+            lists={lists}
+            nameOf={desk.nameOf}
+            canUndoSave={desk.canUndo}
+            suggestion={hasStaged ? null : suggestion}
+            onSuggestion={() => {
+              setQuery(suggestion ?? "");
+              focusSearch();
+            }}
+            onTakeBack={takeBack}
+            onDiscard={desk.discard}
+            onReview={() => setReviewing(true)}
+            onUndoSave={() => void desk.undo()}
+          />
+        </div>
+        <Toolbar
+          count={slots.length}
+          density={density}
+          onCount={(count) => setSlots(resize(slots, count))}
+          onDensity={setDensity}
         />
       </div>
       <Toast notice={desk.notice} onHide={desk.hush} />
@@ -247,6 +262,7 @@ function Surface({
           onClose={() => setParcel(null)}
           onSend={(change) => {
             setParcel(null);
+            setSearching(false);
             if (stage(change)) setSelection(null);
           }}
         />
@@ -287,15 +303,20 @@ function Toast({ notice, onHide }: { notice: Notice | null; onHide(): void }) {
 /** What the server sends, before the library has been read. */
 function Skeleton({ panes }: { panes: number }) {
   return (
-    <main className={styles.desk} data-library aria-busy="true">
+    <main className={styles.desk} aria-busy="true">
       <h1 className="visually-hidden">Loading your playlists</h1>
+      <header className={styles.top}>
+        <span className={styles.brand}>
+          <Brand />
+        </span>
+      </header>
       <div className={`${styles.library} ${styles.bone}`} />
-      <div className={styles.toolbar} />
       <div className={styles.panes} data-views={panes}>
         {Array.from({ length: panes }, (_, i) => (
           <div key={i} className={styles.bone} />
         ))}
       </div>
+      <div className={styles.bar} />
     </main>
   );
 }
@@ -358,20 +379,4 @@ function useStayWhile(busy: boolean): void {
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [busy]);
-}
-
-/** Lights the background in the colours of the first two open playlists. */
-function useGlow(slots: Slots, saved: Lists): void {
-  const [a, b] = slots
-    .filter((id) => id !== null)
-    .map((id) => tintOf(id, saved.get(id)?.items));
-  useEffect(() => {
-    const { style } = document.documentElement;
-    if (a) style.setProperty("--glow-a", a);
-    if (b) style.setProperty("--glow-b", b);
-    return () => {
-      style.removeProperty("--glow-a");
-      style.removeProperty("--glow-b");
-    };
-  }, [a, b]);
 }

@@ -1,40 +1,34 @@
-import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
 import { VIEW_COUNTS } from "./layouts";
 import styles from "./toolbar.module.css";
 
 export type Density = "comfortable" | "compact";
 
+/** How many playlists to show, and how tightly. */
 export function Toolbar({
   count,
   density,
-  libraryOpen,
-  children,
   onCount,
   onDensity,
-  onLibrary,
 }: {
   count: number;
   density: Density;
-  libraryOpen: boolean;
-  children: ReactNode;
   onCount(count: number): void;
   onDensity(density: Density): void;
-  onLibrary(): void;
 }) {
   const compact = density === "compact";
   return (
     <div className={styles.toolbar} role="group" aria-label="View">
       <button
         type="button"
-        className={styles.button}
-        aria-label="Library"
-        aria-pressed={libraryOpen}
-        title={libraryOpen ? "Hide the library" : "Show the library"}
-        onClick={onLibrary}
+        aria-label="Compact rows"
+        aria-pressed={compact}
+        title={compact ? "Roomier rows" : "Fit more songs"}
+        onClick={() => onDensity(compact ? "comfortable" : "compact")}
       >
-        <Icon name="sidebar" />
+        <Icon name="dense" />
       </button>
+      <span className={styles.divider} />
       <div className={styles.views} role="group" aria-label="Playlists side by side">
         {VIEW_COUNTS.map((n) => (
           <button
@@ -49,17 +43,6 @@ export function Toolbar({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        className={styles.button}
-        aria-label="Compact rows"
-        aria-pressed={compact}
-        title={compact ? "Roomier rows" : "Fit more songs"}
-        onClick={() => onDensity(compact ? "comfortable" : "compact")}
-      >
-        <Icon name={compact ? "dense" : "rows"} />
-      </button>
-      {children}
     </div>
   );
 }

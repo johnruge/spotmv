@@ -1,5 +1,3 @@
-import { LIKED_SONGS, type PlaylistItem } from "@/lib/music/service";
-
 /** Invented artwork, drawn from a name so the same album always looks the same. */
 export interface Art {
   readonly background: string;
@@ -39,13 +37,6 @@ export function artFor(name: string): Art {
     pattern: (seed >>> 8) % PATTERN_COUNT,
     turn: ((seed >>> 16) % 360) / 360,
   };
-}
-
-/** The colour that stands for a playlist, taken from its first cover. */
-export function tintOf(listId: string, items: readonly PlaylistItem[] = []): string {
-  if (listId === LIKED_SONGS) return "#0f7a45";
-  const album = items.find(({ track }) => track.album)?.track.album;
-  return album ? artFor(album).background : "#2a3530";
 }
 
 /** FNV-1a. */

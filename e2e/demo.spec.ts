@@ -70,6 +70,21 @@ test("songs can be moved with only the keyboard", async ({ page }) => {
   await expect(pane(page, "New playlist")).toContainText("0 songs");
 });
 
+test("an artist can be gathered with only the keyboard", async ({ page }) => {
+  await page.keyboard.press("/");
+  await page.keyboard.type("odalys");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: /^Move 20 songs by Odalys Wren/ })).toBeVisible();
+  await page.keyboard.type("new");
+  await page.keyboard.press("Enter");
+
+  await expect(songsIn(page, "New playlist")).toHaveCount(20);
+  await expect(page.getByRole("region", { name: "Search results" })).toBeHidden();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pane(page, "New playlist")).toContainText("0 songs");
+});
+
 test("someone else's playlist refuses songs", async ({ page }) => {
   await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));
   await expect(page.getByRole("button", { name: "Review" })).toBeHidden();

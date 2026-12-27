@@ -15,19 +15,18 @@ export default function Home() {
       </nav>
 
       <section className={styles.hero}>
-        <div>
-          <h1>Move a whole artist in one drag</h1>
-          <p>
-            spotmv opens your Spotify playlists side by side. Search for an artist, drop them on a
-            playlist, and every one of their songs goes along.
-          </p>
-          <Link href="/demo" className={`${buttons.primary} ${styles.cta}`}>
-            Try the demo
-          </Link>
-          <small>No account needed. The music in it is invented.</small>
-        </div>
-        <Flight />
+        <h1>Move a whole artist in one drag</h1>
+        <p>
+          spotmv opens your Spotify playlists side by side. Search for an artist, drop them on a
+          playlist, and every one of their songs goes along.
+        </p>
+        <Link href="/demo" className={`${buttons.primary} ${styles.cta}`}>
+          Try the demo
+        </Link>
+        <small>No account needed. The music in it is invented.</small>
       </section>
+
+      <Flight />
 
       <section className={styles.story}>
         <h2>Bulk edits, without the worry</h2>
@@ -35,7 +34,7 @@ export default function Home() {
           <div>
             <dt>See it before it happens</dt>
             <dd>
-              Drops wait in a tray while you keep going. The review shows every playlist that will
+              Changes wait at the bottom of the screen while you keep going. The review shows every playlist that will
               change, with its count before and after. Nothing is written until you apply it.
             </dd>
           </div>
