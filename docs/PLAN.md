@@ -130,6 +130,7 @@ steps that happen outside the code.
   artist, gathering one from every playlist, sorting, saving and undoing. (needs 16)
 - [x] **19 Easier on a phone.** Two playlists at a time with smaller cards, and every
   playlist within reach along the top while something is being dragged. (needs 08f)
+- [x] **20 Quicker pointer.** The demo shows what to do as soon as it opens. (needs 13)
 
 ### Later, not planned yet
 

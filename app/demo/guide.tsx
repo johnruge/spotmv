@@ -24,7 +24,7 @@ const STEPS: Record<Progress, Step> = {
 };
 
 /** How long after the last touch or click the pointer comes back. */
-const QUIET = 3500;
+const QUIET = 2000;
 /** How far into something tall the pointer goes. */
 const REACH = 240;
 
@@ -41,7 +41,7 @@ export function Guide({ progress }: { progress: Progress }) {
     const element = layer.current;
     if (!element) return;
     let stopped = false;
-    let resumeAt = performance.now() + (progress === "start" ? 900 : 1200);
+    let resumeAt = performance.now() + (progress === "start" ? 150 : 700);
     let playing: AbortController | null = null;
 
     const interrupt = () => {
@@ -50,7 +50,7 @@ export function Guide({ progress }: { progress: Progress }) {
     };
     const run = async () => {
       while (!stopped) {
-        await wait(150);
+        await wait(50);
         if (stopped || performance.now() < resumeAt || isBusy()) continue;
         const route = findRoute(step);
         if (!route) continue;
@@ -162,8 +162,8 @@ async function play(layer: HTMLElement, { source, from, target }: Route, signal:
       return;
     }
     const before = { x: start.x + 60, y: start.y + (hand.dataset.lift === "true" ? -70 : 70) };
-    await animate(hand, [{ transform: at(before), opacity: 0 }, { transform: at(start), opacity: 1 }], 700);
-    await wait(500);
+    await animate(hand, [{ transform: at(before), opacity: 0 }, { transform: at(start), opacity: 1 }], 400);
+    await wait(200);
     signal.throwIfAborted();
 
     if (!end) {
@@ -178,7 +178,7 @@ async function play(layer: HTMLElement, { source, from, target }: Route, signal:
       held.replaceChildren(coverOf(source));
       await animate(held, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], 250);
       const middle = { x: (start.x + end.x) / 2, y: Math.min(start.y, end.y) - 30 };
-      await animate(hand, [{ transform: at(start) }, { transform: at(middle) }, { transform: at(end) }], 1500);
+      await animate(hand, [{ transform: at(start) }, { transform: at(middle) }, { transform: at(end) }], 1100);
       signal.throwIfAborted();
       place(glow, target);
       await animate(glow, [{ opacity: 0 }, { opacity: 1 }], 250);
