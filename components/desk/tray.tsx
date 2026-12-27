@@ -45,7 +45,7 @@ export function Tray({
                 to gather every song.
               </>
             ) : (
-              "Drag songs between playlists. Nothing is saved until you apply it."
+              "Drag songs around, or sort a playlist. Nothing is saved until you apply it."
             )}
           </p>
         )}

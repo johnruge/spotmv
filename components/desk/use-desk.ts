@@ -146,9 +146,23 @@ export function useDesk(service: MusicService, store: HistoryStore, permission: 
     (change: Change): boolean => {
       if (library.status !== "ready") return false;
       const staged = { ...change, id: nextId.current++, at: new Date().toISOString() };
-      const next = [...changes, staged];
+      const last = changes.at(-1);
+      // Turning a sort around takes its place, so the playlist isn't written twice.
+      const turned =
+        change.kind === "sort" &&
+        last?.kind === "sort" &&
+        last.listId === change.listId &&
+        last.key === change.key &&
+        last.descending !== change.descending;
+      const earlier = turned ? changes.slice(0, -1) : changes;
+      const next = [...earlier, staged];
       const step = project(library.lists, next).steps.at(-1)!;
       if (step.plan.writes.length === 0) {
+        if (turned) {
+          // Back in the order it started in, so there is nothing left to save.
+          setChanges(earlier);
+          return true;
+        }
         say(nothingToDo(staged, nameOf));
         return false;
       }

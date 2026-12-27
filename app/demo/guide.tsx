@@ -12,7 +12,7 @@ interface Step {
   readonly to?: string;
 }
 
-const STEPS: Record<Progress, Step | null> = {
+const STEPS: Record<Progress, Step> = {
   start: {
     says: "Drag this to another playlist",
     from: '[data-slot] button[data-uris], [data-slot] [data-uri]',
@@ -20,7 +20,7 @@ const STEPS: Record<Progress, Step | null> = {
   },
   waiting: { says: "Check it before it’s saved", from: '[data-guide="review"]' },
   saved: { says: "Changed your mind? Put it all back", from: '[data-guide="undo"]' },
-  done: null,
+  done: { says: "Try sorting a playlist", from: '[data-slot] [data-guide="sort"]' },
 };
 
 /** How long after the last touch or click the pointer comes back. */
@@ -39,7 +39,7 @@ export function Guide({ progress }: { progress: Progress }) {
 
   useEffect(() => {
     const element = layer.current;
-    if (!element || !step) return;
+    if (!element) return;
     let stopped = false;
     let resumeAt = performance.now() + (progress === "start" ? 900 : 1200);
     let playing: AbortController | null = null;
@@ -69,7 +69,6 @@ export function Guide({ progress }: { progress: Progress }) {
     };
   }, [step, progress]);
 
-  if (!step) return null;
   return (
     <div ref={layer} className={styles.layer} aria-hidden="true">
       <div className={styles.glow} />

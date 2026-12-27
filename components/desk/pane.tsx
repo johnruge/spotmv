@@ -8,7 +8,7 @@ import type { TrackList as List } from "@/lib/music/plan";
 import { artistsIn, matcher, matchesTrack, orderArtists, type ArtistOrder } from "@/lib/music/search";
 import { LIKED_SONGS, type Playlist } from "@/lib/music/service";
 import type { Change } from "@/lib/music/staging";
-import { canSort, planRemoveDuplicates } from "@/lib/music/tidy";
+import { canSort, planRemoveDuplicates, planSort, type SortKey } from "@/lib/music/tidy";
 import { ArtistCard, ArtistGrid } from "./artist-card";
 import { ArtistList } from "./artist-list";
 import { useBeginDrag, type Drag } from "./drag";
@@ -34,6 +34,8 @@ export interface PaneProps {
   onSelect(uris: readonly string[]): void;
   onSend(uris: readonly string[], copy: boolean): void;
   onChange(change: Change): void;
+  /** Turns every open playlist from artists to songs. */
+  onShowSongs(): void;
   onClose(): void;
 }
 
@@ -167,12 +169,8 @@ export function Pane(props: PaneProps) {
         />
       )}
 
-      {grouping === "songs" && shown.length > 0 && artists.length === 0 && (
-        <div className={styles.columns} aria-hidden="true">
-          <span>Title</span>
-          <span>Album</span>
-          <span>Time</span>
-        </div>
+      {grouping === "songs" && list && shown.length > 0 && artists.length === 0 && (
+        <Columns {...props} list={list} />
       )}
 
       <div className={styles.scroller} data-scroller>
@@ -272,6 +270,42 @@ export function Pane(props: PaneProps) {
   );
 }
 
+const COLUMNS: readonly { key: SortKey; label: string; by: string }[] = [
+  { key: "title", label: "Title", by: "title" },
+  { key: "album", label: "Album", by: "album" },
+  { key: "duration", label: "Time", by: "length" },
+];
+
+/** The headings over the songs. Clicking one sorts by it, and clicking again turns the order around. */
+function Columns({ playlist: { id, name }, list, onChange }: PaneProps & { list: List }) {
+  const sortable = canSort(list) && list.items.length > 1;
+  const columns = useMemo(() => {
+    const isInOrder = (key: SortKey, descending: boolean) =>
+      sortable && planSort(list, key, descending).writes.length === 0;
+    return COLUMNS.map((column) => {
+      const up = isInOrder(column.key, false);
+      return { ...column, up, down: !up && isInOrder(column.key, true) };
+    });
+  }, [list, sortable]);
+  return (
+    <div className={styles.columns}>
+      {columns.map(({ key, label, by, up, down }) => (
+        <button
+          key={key}
+          type="button"
+          disabled={!sortable}
+          aria-label={`${label}${up ? ", in order" : down ? ", in reverse order" : ""}. Sort ${name} by ${by}`}
+          title={sortable ? `Sort by ${by}` : undefined}
+          onClick={() => onChange({ kind: "sort", listId: id, key, descending: up })}
+        >
+          {label}
+          {(up || down) && (up ? " ↑" : " ↓")}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SortMenu({
   grouping,
   playlist: { id, name },
@@ -279,9 +313,10 @@ function SortMenu({
   order,
   onOrder,
   onChange,
+  onShowSongs,
 }: PaneProps & { list: List; order: ArtistOrder; onOrder(order: ArtistOrder): void }) {
   return (
-    <Popover label={`Sort ${name}`} icon="sort" className={styles.tool}>
+    <Popover label={`Sort ${name}`} icon="sort" text="Sort" guide="sort" className={`${styles.tool} ${styles.sort}`}>
       {grouping === "artists" && (
         <>
           <h3>Show artists by</h3>
@@ -299,7 +334,11 @@ function SortMenu({
             key={label}
             type="button"
             disabled={list.items.length < 2}
-            onClick={() => onChange({ kind: "sort", listId: id, key, descending })}
+            onClick={() => {
+              onChange({ kind: "sort", listId: id, key, descending });
+              // A new order can't be seen among the artists.
+              onShowSongs();
+            }}
           >
             {label}
           </button>

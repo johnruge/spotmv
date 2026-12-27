@@ -277,6 +277,7 @@ function Surface({
               onSelect={(uris) => setSelection(uris.length > 0 ? { listId: from, uris: new Set(uris) } : null)}
               onSend={(uris, copy) => setParcel({ kind: "tracks", from, uris, copy })}
               onChange={stage}
+              onShowSongs={() => setGrouping("songs")}
               onClose={() => setSlots(closeIn(slots, from))}
             />
           );

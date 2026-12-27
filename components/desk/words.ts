@@ -29,20 +29,30 @@ export function formatLength(ms: number): string {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
 }
 
+/** What the Sort menu offers. Title and album can also go from Z to A, with the headings over the songs. */
 export const SORTS: readonly { key: SortKey; descending: boolean; label: string }[] = [
-  { key: "duration", descending: false, label: "Shortest first" },
-  { key: "duration", descending: true, label: "Longest first" },
+  { key: "duration", descending: false, label: "Length, shortest first" },
+  { key: "duration", descending: true, label: "Length, longest first" },
   { key: "title", descending: false, label: "Title, A to Z" },
   { key: "artist", descending: false, label: "Artist, A to Z" },
   { key: "album", descending: false, label: "Album, A to Z" },
-  { key: "released", descending: true, label: "Newest release first" },
-  { key: "released", descending: false, label: "Oldest release first" },
-  { key: "added", descending: true, label: "Newest added first" },
-  { key: "added", descending: false, label: "Oldest added first" },
+  { key: "released", descending: true, label: "Release date, newest first" },
+  { key: "released", descending: false, label: "Release date, oldest first" },
+  { key: "added", descending: true, label: "Date added, newest first" },
+  { key: "added", descending: false, label: "Date added, oldest first" },
 ];
 
+const SORTED_BY: Record<SortKey, string> = {
+  duration: "length",
+  title: "title",
+  artist: "artist",
+  album: "album",
+  released: "release date",
+  added: "date added",
+};
+
 export function sortLabel(key: SortKey, descending: boolean): string {
-  return SORTS.find((sort) => sort.key === key && sort.descending === descending)?.label ?? key;
+  return SORTS.find((sort) => sort.key === key && sort.descending === descending)?.label ?? `${key === "title" ? "Title" : "Album"}, Z to A`;
 }
 
 /** What a change does, in a few words. */
@@ -68,6 +78,7 @@ export function describe({ change, plan, songs: count }: Step, nameOf: (id: stri
 /** The same in as little room as possible, for the bar at the bottom. */
 export function describeBriefly(step: Step, nameOf: (id: string) => string): string {
   const { change, songs: count } = step;
+  if (change.kind === "sort") return `Sort ${nameOf(change.listId)} by ${SORTED_BY[change.key]}`;
   if (!("to" in change)) return describe(step, nameOf);
   const copy = change.kind === "copy" || (change.kind === "collect" && change.copy);
   return `${copy ? "Copy" : "Move"} ${songs(count)} to ${nameOf(change.to)}`;

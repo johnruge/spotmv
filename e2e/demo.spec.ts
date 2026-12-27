@@ -129,6 +129,23 @@ test("the pointer shows what to try next, and never gets in the way", async ({ p
   await expect(hint("Check it before it’s saved")).toHaveCount(0);
 });
 
+test("sorting shows the songs in their new order, and clicking a heading turns it around", async ({ page }) => {
+  await page.getByRole("button", { name: "Sort Road trip" }).click();
+  await page.getByRole("button", { name: "Length, shortest first" }).click();
+  const lengths = async () => {
+    const times = await songsIn(page, "Road trip").getByText(/^\d+:\d\d$/).allTextContents();
+    return times.map((time) => Number(time.replace(":", "")));
+  };
+  const shortestFirst = await lengths();
+  expect(shortestFirst).toHaveLength(28);
+  expect(shortestFirst).toEqual(shortestFirst.toSorted((a, b) => a - b));
+
+  await page.getByRole("button", { name: "Time, in order. Sort Road trip by length" }).click();
+  expect(await lengths()).toEqual(shortestFirst.toReversed());
+  // Turning it around replaces the first sort, so the playlist is only written once.
+  await expect(page.getByRole("button", { name: "Review 1 change" })).toBeVisible();
+});
+
 test("someone else's playlist refuses songs", async ({ page }) => {
   await showSongs(page);
   await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));
