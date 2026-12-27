@@ -7,12 +7,18 @@
   box-shadow: var(--edge);
 }
 
-/* Only the label, not the note inside the menu. */
-.demo > p {
-  color: var(--quiet);
-  font-size: 0.8125rem;
+.demo > a {
   padding-left: 0.875rem;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
+}
+
+.demo > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .button {
@@ -30,7 +36,7 @@
 }
 
 @media (max-width: 47.5rem) {
-  .demo > p {
+  .demo > a {
     display: none;
   }
 }

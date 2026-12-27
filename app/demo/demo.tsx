@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Desk } from "@/components/desk/desk";
 import { Popover } from "@/components/desk/popover";
@@ -44,7 +45,7 @@ export function Demo() {
       suggestion="SZA"
     >
       <div className={styles.demo}>
-        <p>Demo, with made-up playlists</p>
+        <Link href="/setup">Use your own playlists</Link>
         <Popover label="Demo options" icon="flask" className={styles.button}>
           <button type="button" onClick={() => service.failAfterWrites(1)}>
             Drop the connection halfway
@@ -56,6 +57,7 @@ export function Demo() {
           >
             Start over
           </button>
+          <Link href="/setup">Use your own playlists</Link>
         </Popover>
       </div>
     </Desk>

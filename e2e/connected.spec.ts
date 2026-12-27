@@ -85,6 +85,6 @@ test("the routes refuse anyone else", async ({ request }) => {
   expect((await add(MINE, { origin: "https://elsewhere.example" })).status()).toBe(404);
   expect((await add(MINE, { host: "elsewhere.example:3101", origin: MINE })).status()).toBe(404);
   expect((await add("http://localhost:3100")).status()).toBe(404);
-  expect((await request.get("http://localhost:3100/playlists")).status()).toBe(404);
+  expect((await request.get("http://localhost:3100/playlists")).url()).toContain("/setup");
   expect((await request.get("http://localhost:3100/connect")).status()).toBe(404);
 });

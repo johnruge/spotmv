@@ -24,6 +24,11 @@
   text-decoration-color: var(--green);
 }
 
+.nav div {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .nav a {
   padding: 0.5rem 1rem;
   border-radius: 2rem;

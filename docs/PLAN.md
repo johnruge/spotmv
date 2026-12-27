@@ -109,7 +109,7 @@ steps that happen outside the code.
 - [x] **11 Ask to edit at Apply.** Connecting only lets spotmv look. The first
   time a change is applied, Spotify asks to allow editing, and the reviewed
   changes are then made. (needs 10)
-- [ ] **12 Set-up guide.** A page on the website and a section in the README:
+- [x] **12 Set-up guide.** A page on the website and a section in the README:
   how to run it with your own Spotify app, and what Spotify limits. (needs 10)
 
 ### Stage 3: finish the demo

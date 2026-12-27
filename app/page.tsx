@@ -14,7 +14,10 @@ export default function Home() {
     <main className={styles.page}>
       <nav className={styles.nav} aria-label="Main">
         <Brand />
-        <a href={REPO}>Code on GitHub</a>
+        <div>
+          <Link href="/setup">Set it up</Link>
+          <a href={REPO}>GitHub</a>
+        </div>
       </nav>
 
       <section className={styles.hero}>
@@ -92,9 +95,8 @@ export default function Home() {
             <h2>Your own playlists</h2>
             <p>
               Spotify only opens an app to everyone when a registered business runs it, so this site
-              is a demo. To edit your own playlists,{" "}
-              <a href={`${REPO}#use-it-with-your-own-playlists`}>run it on your own computer</a> with your
-              own Spotify app.
+              is a demo. To edit your own playlists, you run it on your own computer with your own Spotify
+              app. <Link href="/setup">Here’s how</Link>.
             </p>
           </div>
         </section>
