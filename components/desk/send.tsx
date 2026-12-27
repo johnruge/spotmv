@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { albumsOf, Mosaic } from "@/components/ui/cover";
-import { Icon } from "@/components/ui/icons";
+import { SearchField } from "@/components/ui/search-field";
 import { Sheet } from "@/components/ui/sheet";
 import { matcher } from "@/lib/music/search";
 import { LIKED_SONGS, type Playlist } from "@/lib/music/service";
@@ -75,14 +75,12 @@ export function Send({
           if (places[0]) choose(places[0].id);
         }}
       >
-        <Icon name="search" size={16} />
-        <input
-          type="search"
+        <SearchField
+          label="Find a playlist"
           placeholder="Choose a playlist"
-          aria-label="Find a playlist"
-          autoFocus
+          data-first-focus
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={setQuery}
         />
       </form>
       <ul className={styles.places} aria-label="Playlists">

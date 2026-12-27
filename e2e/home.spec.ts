@@ -9,7 +9,7 @@ test("the home page loads with its security headers and nothing blocked", async 
 
   const response = await page.goto("/", { waitUntil: "networkidle" });
 
-  await expect(page.getByRole("heading", { name: "spotmv" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // A script or style the policy blocks is reported as a console error.
   expect(errors).toEqual([]);
 

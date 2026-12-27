@@ -14,7 +14,12 @@ import { Review } from "./review";
 import { Send, type Parcel } from "./send";
 import { Toolbar, type Density } from "./toolbar";
 import { Tray } from "./tray";
+import { useFocusHome } from "./use-focus-home";
 import { useDesk, type DeskState, type Notice } from "./use-desk";
+import { changesCount, describe } from "./words";
+
+const HELP_ID = "song-list-help";
+const NOT_YOURS = "You can only add to your own playlists";
 
 interface Props {
   readonly service: MusicService;
@@ -31,12 +36,12 @@ export function Desk({ service, initialOpen, suggestion, children }: Props) {
   const desk = useDesk(service);
   const [slots, setSlots] = useState<Slots>(initialOpen);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const { library, projection, stage } = desk;
+  const { library, projection, stage, say } = desk;
 
   function check(payload: Payload, target: Target): string | null {
     if (target.kind === "slot" || payload.kind === "playlist") return null;
     const list = projection.lists.get(target.id);
-    if (!list) return "You can only add to your own playlists";
+    if (!list) return NOT_YOURS;
     if (payload.kind === "artist") return null;
     const isHere = payload.copyOnly
       ? list.items.some(({ track }) => track.uri === payload.tracks[0]?.uri)
@@ -61,11 +66,16 @@ export function Desk({ service, initialOpen, suggestion, children }: Props) {
     return staged;
   }
 
+  function refuse(reason: string) {
+    // Songs dropped back where they came from need no explaining.
+    if (reason === NOT_YOURS) say(reason);
+  }
+
   if (library.status !== "ready") {
     return library.status === "loading" ? <Skeleton panes={slots.length} /> : <LoadFailed />;
   }
   return (
-    <DragProvider check={check} drop={drop}>
+    <DragProvider check={check} drop={drop} refuse={refuse}>
       <Surface
         desk={desk}
         library={library}
@@ -112,6 +122,7 @@ function Surface({
   const [query, setQuery] = useState("");
   const [parcel, setParcel] = useState<Parcel | null>(null);
   const [reviewing, setReviewing] = useState(false);
+  const [hasStaged, setHasStaged] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const { projection, changes, run, stage, unstage } = desk;
   const { lists, steps } = projection;
@@ -127,12 +138,26 @@ function Surface({
     requestAnimationFrame(() => search.current?.focus());
   };
   useShortcuts({ search: focusSearch, takeBack });
+  // The tip has done its job once something has been staged.
+  if (changes.length > 0 && !hasStaged) setHasStaged(true);
   useGlow(slots, saved);
-  useStayWhile(run.status === "working");
+  useFocusHome();
+  // The backup is only in memory, so leaving now could cost songs.
+  useStayWhile(run.status === "working" || (run.status === "stopped" && run.backup !== null));
+  const last = steps.at(-1);
 
   return (
     <main className={styles.desk} data-density={density} data-library={libraryOpen || undefined}>
-      <h1 className={styles.hidden}>Your playlists</h1>
+      <h1 className="visually-hidden">Your playlists</h1>
+      <p id={HELP_ID} className="visually-hidden">
+        Arrow keys move, Space selects, and Shift with the arrows selects several. M moves the selected
+        songs to another playlist, and C copies them.
+      </p>
+      <p className="visually-hidden" aria-live="polite">
+        {last
+          ? `${describe(last, desk.nameOf)}. ${changesCount(steps.length)} waiting to be saved.`
+          : "No changes are waiting."}
+      </p>
       <div className={styles.library}>
         <LibraryPanel
           playlists={playlists}
@@ -185,6 +210,7 @@ function Surface({
               saved={saved.get(from)}
               drag={isTarget ? drag : null}
               selected={selection?.listId === from ? selection.uris : null}
+              helpId={HELP_ID}
               onSelect={(uris) => setSelection(uris.length > 0 ? { listId: from, uris: new Set(uris) } : null)}
               onSend={(uris, copy) => setParcel({ kind: "tracks", from, uris, copy })}
               onChange={stage}
@@ -194,12 +220,12 @@ function Surface({
         })}
       </div>
 
-      <div className={styles.tray}>
+      <div className={styles.tray} role="group" aria-label="Changes" tabIndex={-1} data-focus-home>
         <Tray
           steps={steps}
           nameOf={desk.nameOf}
           canUndoSave={desk.canUndo}
-          suggestion={suggestion}
+          suggestion={hasStaged ? null : suggestion}
           onSuggestion={() => {
             setQuery(suggestion ?? "");
             focusSearch();
@@ -224,7 +250,7 @@ function Surface({
           }}
         />
       )}
-      {(reviewing || run.status !== "idle") && (
+      {(run.status !== "idle" || (reviewing && steps.length > 0)) && (
         <Review desk={desk} saved={saved} onClose={() => setReviewing(false)} />
       )}
     </main>
@@ -261,7 +287,7 @@ function Toast({ notice, onHide }: { notice: Notice | null; onHide(): void }) {
 function Skeleton({ panes }: { panes: number }) {
   return (
     <main className={styles.desk} data-library aria-busy="true">
-      <h1 className={styles.hidden}>Loading your playlists</h1>
+      <h1 className="visually-hidden">Loading your playlists</h1>
       <div className={`${styles.library} ${styles.bone}`} />
       <div className={styles.toolbar} />
       <div className={styles.panes} data-views={panes}>

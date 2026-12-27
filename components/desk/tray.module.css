@@ -109,4 +109,17 @@
   .text {
     padding-left: 0.75rem;
   }
+
+  /* Room for where the songs are going. */
+  .text b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .text small {
+    display: none;
+  }
 }

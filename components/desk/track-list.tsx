@@ -27,6 +27,10 @@ interface Props {
   readonly arriving: ReadonlySet<string>;
   readonly selected: ReadonlySet<string>;
   onSelect(uris: readonly string[]): void;
+  /** Adds one song to the selection, or takes it out. */
+  onToggle(uri: string): void;
+  /** The id of the text that explains the keys. */
+  readonly helpId: string;
   /** Opens the list of places to send songs to. */
   onSend(uris: readonly string[], copy: boolean): void;
 }
@@ -41,15 +45,27 @@ interface Row {
  * Command-click, or the arrow keys. Every copy of a song is selected together,
  * because they can only move together.
  */
-export function TrackList({ listId, name, items, filter, arriving, selected, onSelect, onSend }: Props) {
+export function TrackList({ listId, name, items, filter, arriving, selected, helpId, onSelect, onToggle, onSend }: Props) {
   const beginDrag = useBeginDrag();
   const listRef = useRef<HTMLUListElement>(null);
   const idBase = useId();
-  const [cursor, setCursor] = useState(0);
-  const [anchor, setAnchor] = useState(0);
   const rows = useMemo(() => toRows(items), [items]);
-  const at = Math.min(cursor, rows.length - 1);
+  // Kept by key, since filtering and sorting change which row has which number.
+  const [cursor, setCursor] = useState("");
+  const [anchor, setAnchor] = useState("");
+  const indexOf = (key: string, otherwise: number) => {
+    const index = rows.findIndex((row) => row.key === key);
+    return index < 0 ? otherwise : index;
+  };
+  const at = indexOf(cursor, 0);
   useMovingRows(listRef, rows, filter, arriving);
+
+  // The selection bar appears over the end of the list, maybe on the row just picked.
+  const hasSelection = selected.size > 0;
+  useLayoutEffect(() => {
+    if (!hasSelection) return;
+    listRef.current?.querySelector("[data-current]")?.scrollIntoView({ block: "nearest" });
+  }, [hasSelection]);
 
   const urisBetween = (from: number, to: number) =>
     rows
@@ -59,20 +75,16 @@ export function TrackList({ listId, name, items, filter, arriving, selected, onS
 
   function moveCursor(to: number, extend: boolean) {
     const next = Math.max(0, Math.min(rows.length - 1, to));
-    setCursor(next);
-    if (extend) onSelect(urisBetween(anchor, next));
-    else setAnchor(next);
+    setCursor(rows[next]!.key);
+    if (extend) onSelect(urisBetween(indexOf(anchor, at), next));
+    else setAnchor(rows[next]!.key);
     listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
   }
 
   function toggle(index: number) {
     const { track } = rows[index]!;
-    if (!canMove(track)) return;
-    onSelect(
-      selected.has(track.uri)
-        ? [...selected].filter((uri) => uri !== track.uri)
-        : [...selected, track.uri],
-    );
+    setAnchor(rows[index]!.key);
+    if (canMove(track)) onToggle(track.uri);
   }
 
   function selectArtist(artist: string) {
@@ -88,12 +100,12 @@ export function TrackList({ listId, name, items, filter, arriving, selected, onS
     const row = (event.target as HTMLElement).closest<HTMLElement>("[data-index]");
     if (!row) return onSelect([]);
     const index = Number(row.dataset.index);
-    const { track } = rows[index]!;
+    const { key, track } = rows[index]!;
     const artist = (event.target as HTMLElement).dataset.artist;
     const touch = (event.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
-    setCursor(index);
-    if (event.shiftKey) return onSelect(urisBetween(anchor, index));
-    setAnchor(index);
+    setCursor(key);
+    if (event.shiftKey) return onSelect(urisBetween(indexOf(anchor, index), index));
+    setAnchor(key);
     if (event.metaKey || event.ctrlKey || touch) return toggle(index);
     if (artist && canMove(track)) return selectArtist(artist);
     const alone = selected.size === 1 && selected.has(track.uri);
@@ -134,7 +146,6 @@ export function TrackList({ listId, name, items, filter, arriving, selected, onS
     if (!canMove(track)) return;
     beginDrag(event, () => {
       const wanted = selected.has(track.uri) ? selected : new Set([track.uri]);
-      if (wanted !== selected) onSelect([track.uri]);
       const tracks = new Map(
         items.filter((item) => wanted.has(item.track.uri)).map((item) => [item.track.uri, item.track]),
       );
@@ -158,6 +169,7 @@ export function TrackList({ listId, name, items, filter, arriving, selected, onS
       role="listbox"
       aria-label={`Songs in ${name}`}
       aria-multiselectable="true"
+      aria-describedby={helpId}
       aria-activedescendant={rows.length > 0 ? `${idBase}-${at}` : undefined}
       tabIndex={0}
       data-list-rows

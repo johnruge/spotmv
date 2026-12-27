@@ -9,6 +9,10 @@ export function playlists(count: number): string {
   return count === 1 ? "1 playlist" : `${count} playlists`;
 }
 
+export function changesCount(count: number): string {
+  return count === 1 ? "1 change" : `${count} changes`;
+}
+
 export function formatTime(ms: number): string {
   const seconds = Math.floor(ms / 1000);
   const pad = (n: number) => String(n).padStart(2, "0");

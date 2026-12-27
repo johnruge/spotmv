@@ -7,11 +7,11 @@ import { LIKED_SONGS, type MusicError } from "@/lib/music/service";
 import { changedLists, type Lists, type Step } from "@/lib/music/staging";
 import styles from "./review.module.css";
 import type { DeskState } from "./use-desk";
-import { describe, songs } from "./words";
+import { changesCount, describe, playlists, songs } from "./words";
 
 /** Shows exactly what will change, then how saving goes and what to do if it stops. */
 export function Review({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onClose(): void }) {
-  const { run, changes, dismissProblem } = desk;
+  const { run, dismissProblem } = desk;
 
   if (run.status === "working") {
     return (
@@ -28,22 +28,19 @@ export function Review({ desk, saved, onClose }: { desk: DeskState; saved: Lists
       </Sheet>
     );
   }
-  if (run.status === "stopped") return <Stopped desk={desk} run={run} />;
+  if (run.status === "stopped") return <Stopped desk={desk} run={run} onClose={onClose} />;
   if (run.status === "outdated") {
-    const close = () => {
-      dismissProblem();
-      if (changes.length === 0) onClose();
-    };
+    const { undoing, names } = run;
     return (
-      <Sheet key="outdated" label="Playlists changed" onClose={close}>
+      <Sheet key="outdated" label="Playlists changed" onClose={dismissProblem}>
         <div className={styles.moment}>
-          <h2>Something changed since you looked</h2>
+          <h2>{undoing ? "This can’t be undone any more" : "Something changed since you looked"}</h2>
           <p>
-            {run.names.join(" and ")} {run.names.length === 1 ? "was" : "were"} edited somewhere else, so
-            nothing was written. The latest version is loaded now.
+            {names.join(" and ")} {names.length === 1 ? "was" : "were"} edited somewhere else, so nothing
+            was written. {undoing ? "Undoing would wipe out that edit." : "The latest version is loaded now."}
           </p>
-          <button type="button" className={buttons.primary} onClick={close}>
-            {changes.length > 0 ? "Review again" : "Got it"}
+          <button type="button" className={buttons.primary} onClick={dismissProblem}>
+            {undoing ? "OK" : "Review again"}
           </button>
         </div>
       </Sheet>
@@ -68,30 +65,6 @@ function Changes({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onCl
       </header>
 
       <div className={styles.content}>
-        <ol className={styles.steps}>
-          {steps.map((step) => (
-            <li key={step.change.id}>
-              <span>
-                {describe(step, nameOf)}
-                {noteOn(step, nameOf).map((note) => (
-                  <small key={note}>{note}</small>
-                ))}
-              </span>
-              <button
-                type="button"
-                className={styles.close}
-                aria-label={`Leave out: ${describe(step, nameOf)}`}
-                onClick={() => {
-                  unstage(step.change.id);
-                  if (steps.length === 1) onClose();
-                }}
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </li>
-          ))}
-        </ol>
-
         {changed.length > 0 && (
           <table className={styles.table}>
             <thead>
@@ -121,17 +94,44 @@ function Changes({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onCl
             </tbody>
           </table>
         )}
+
+        <ol className={styles.steps}>
+          {steps.map((step) => (
+            <li key={step.change.id}>
+              <span>
+                {describe(step, nameOf)}
+                {noteOn(step, nameOf).map((note) => (
+                  <small key={note}>{note}</small>
+                ))}
+              </span>
+              <button
+                type="button"
+                className={styles.close}
+                aria-label={`Leave out: ${describe(step, nameOf)}`}
+                onClick={() => {
+                  unstage(step.change.id);
+                  if (steps.length === 1) onClose();
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <footer className={styles.footer}>
-        <p>A backup is kept, so you can undo this.</p>
+        <p>
+          {changesCount(steps.length)} to {playlists(changed.length)}. You can undo this while the page is
+          open.
+        </p>
         <button
           type="button"
           className={buttons.primary}
           disabled={nothing}
           onClick={() => {
-            onClose();
-            void save();
+            // Stays open if it's refused, to be reviewed again.
+            void save().then((saved) => saved && onClose());
           }}
         >
           Apply changes
@@ -141,7 +141,15 @@ function Changes({ desk, saved, onClose }: { desk: DeskState; saved: Lists; onCl
   );
 }
 
-function Stopped({ desk, run }: { desk: DeskState; run: Extract<DeskState["run"], { status: "stopped" }> }) {
+function Stopped({
+  desk,
+  run,
+  onClose,
+}: {
+  desk: DeskState;
+  run: Extract<DeskState["run"], { status: "stopped" }>;
+  onClose(): void;
+}) {
   const { undoing, backup, error } = run;
   const { recover, dismissProblem, projection } = desk;
   // Only these add every song before removing any. Sorting takes a playlist apart first.
@@ -162,13 +170,22 @@ function Stopped({ desk, run }: { desk: DeskState; run: Extract<DeskState["run"]
               ? "No songs were lost: each one is added to its new place before it leaves the old one, so a few may be in both."
               : "Some songs may be missing or out of order for now. The backup has every one of them."}
         </p>
+        {backup && <p>Choose before you close this page. The backup goes with it.</p>}
         <div className={styles.choices}>
           {backup ? (
             <>
-              <button type="button" className={buttons.quiet} onClick={dismissProblem}>
+              <button type="button" className={buttons.quiet} onClick={() => {
+                  onClose();
+                  dismissProblem();
+                }}
+              >
                 Leave it as it is
               </button>
-              <button type="button" className={buttons.primary} onClick={() => void recover()}>
+              <button type="button" className={buttons.primary} onClick={() => {
+                  onClose();
+                  void recover();
+                }}
+              >
                 {undoing ? "Try again" : "Put everything back"}
               </button>
             </>
@@ -197,12 +214,24 @@ function reason({ code }: MusicError): string {
 }
 
 /** Things about a change that could come as a surprise. */
-function noteOn({ change, alreadyThere }: Step, nameOf: (id: string) => string): string[] {
+function noteOn({ change, plan, alreadyThere, songs: moved }: Step, nameOf: (id: string) => string): string[] {
+  if (plan.writes.length === 0) return ["Nothing left to do here, so this will be skipped."];
+
   const notes: string[] = [];
   if (alreadyThere > 0 && "to" in change) {
     notes.push(
       `${songs(alreadyThere)} already in ${nameOf(change.to)}, so ${alreadyThere === 1 ? "it isn’t" : "they aren’t"} added twice.`,
     );
+  }
+  if (change.kind === "move") {
+    const source = plan.counts.find(({ listId }) => listId === change.from);
+    const repeats = source ? source.before - source.after - moved : 0;
+    if (repeats > 0) {
+      notes.push(`${repeats === 1 ? "1 repeat" : `${repeats} repeats`} of these songs will leave ${nameOf(change.from)} too.`);
+    }
+  }
+  if (plan.writes.some(({ kind, listId }) => kind === "remove" && listId === LIKED_SONGS)) {
+    notes.push("If you undo this, songs return to the top of Liked Songs.");
   }
   if (change.kind === "dedupe") {
     notes.push("The copy that stays gets today as its date added.");

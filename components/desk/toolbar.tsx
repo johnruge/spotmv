@@ -24,7 +24,7 @@ export function Toolbar({
 }) {
   const compact = density === "compact";
   return (
-    <div className={styles.toolbar} role="toolbar" aria-label="View">
+    <div className={styles.toolbar} role="group" aria-label="View">
       <button
         type="button"
         className={styles.button}

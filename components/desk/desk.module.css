@@ -3,7 +3,7 @@
   grid-template:
     "library toolbar" auto
     "library panes" minmax(0, 1fr)
-    "library tray" auto / 17.5rem minmax(0, 1fr);
+    "library tray" auto / clamp(14rem, 20vw, 17.5rem) minmax(0, 1fr);
   gap: 0.75rem;
   height: 100dvh;
   padding: 0.75rem;
@@ -39,31 +39,28 @@
   gap: 0.75rem;
   min-width: 0;
   min-height: 0;
+  /* Scrolls sideways once the playlists would get too narrow to read. The
+     padding keeps their shadows from being cut off. */
+  margin: -0.75rem;
+  padding: 0.75rem;
+  overflow: auto hidden;
 }
 
-.panes[data-views="2"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.panes[data-views="2"],
+.panes[data-views="4"] {
+  grid-template-columns: repeat(2, minmax(15rem, 1fr));
 }
 
 .panes[data-views="3"],
 .panes[data-views="6"] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.panes[data-views="4"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (min-width: 100rem) {
-  .panes[data-views="4"] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(3, minmax(15rem, 1fr));
 }
 
 .tray {
   display: flex;
   grid-area: tray;
   min-width: 0;
+  outline: none;
 }
 
 .empty {
@@ -138,19 +135,12 @@
   text-align: center;
 }
 
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 @media (max-width: 47.5rem) {
   .desk,
   .desk:not([data-library]) {
     grid-template:
       "library" auto
+      "toolbar" auto
       "panes" minmax(0, 1fr)
       "tray" auto / minmax(0, 1fr);
     gap: 0.5rem;
@@ -162,7 +152,7 @@
   }
 
   .toolbar {
-    display: none;
+    min-height: 0;
   }
 
   /* One playlist at a time, with the next one peeking in from the side. */
@@ -189,5 +179,24 @@
   /* Snapping would fight the scrolling that a drag does near an edge. */
   :global([data-dragging]) .panes {
     scroll-snap-type: none;
+  }
+}
+
+/* A short window, such as a zoomed-in one: let the page scroll and keep the lists usable. */
+@media (max-height: 34rem) {
+  .desk,
+  .desk:not([data-library]) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .panes {
+    height: 24rem;
+  }
+
+  .panes[data-views="4"],
+  .panes[data-views="6"] {
+    height: 44rem;
   }
 }

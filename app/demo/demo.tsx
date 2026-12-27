@@ -25,7 +25,7 @@ class UnhurriedFake extends FakeMusicService {
   }
 }
 
-const pause = () => new Promise((resolve) => setTimeout(resolve, 250));
+const pause = () => new Promise((resolve) => setTimeout(resolve, 70));
 
 /**
  * The fake runs in the browser, so every visitor has their own library and

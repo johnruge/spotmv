@@ -16,6 +16,7 @@ export function Sheet({
     const element = dialog.current!;
     const opener = document.activeElement;
     element.showModal();
+    element.querySelector<HTMLElement>("[data-first-focus]")?.focus();
     return () => {
       element.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();

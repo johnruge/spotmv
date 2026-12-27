@@ -68,20 +68,30 @@
 
 .gap {
   height: var(--row);
+  overflow: hidden;
   animation: leave 7s infinite both;
 }
 
+/* Fades before it closes, and opens again before it fades back in. */
 @keyframes leave {
   0%, 18% {
     height: var(--row);
     opacity: 1;
   }
-  20%, 42% {
+  20%, 40% {
     height: var(--row);
     opacity: 0.25;
   }
-  50%, 92% {
+  43% {
+    height: var(--row);
+    opacity: 0;
+  }
+  50%, 88% {
     height: 0;
+    opacity: 0;
+  }
+  94% {
+    height: var(--row);
     opacity: 0;
   }
   99%, 100% {

@@ -1,47 +1,103 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-function pane(page: Page, name: string) {
-  return page.getByRole("region", { name, exact: true });
-}
+const errors: string[] = [];
 
-test("two playlists open side by side, complete and in order", async ({ page }) => {
-  const errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors.length = 0;
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
-
   await page.goto("/demo");
-  await page.getByRole("button", { name: "Open Everything, all at once on the left" }).click();
-  await page.getByRole("button", { name: "Open Odds and ends on the right" }).click();
+  await expect(pane(page, "Road trip")).toBeVisible();
+});
 
-  // 144 songs is more than one page of results. The extra row is the header.
-  const left = pane(page, "Everything, all at once").getByRole("row");
-  await expect(left).toHaveCount(145);
-  await expect(left.nth(1)).toContainText("Borrowed Harbor");
-  await expect(left.nth(144)).toContainText("Slow Signal");
-
-  const right = pane(page, "Odds and ends").getByRole("row");
-  await expect(right.nth(2)).toContainText("Podcast episode");
-  await expect(right.nth(3)).toContainText("Unavailable");
-  await expect(right.nth(4)).toContainText("Local file");
+test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-test("opening a playlist on the other side swaps the two", async ({ page }) => {
-  await page.goto("/demo");
-  await page.getByRole("button", { name: "Open Road trip on the left" }).click();
-  await page.getByRole("button", { name: "Open Rainy day on the right" }).click();
-  await page.getByRole("button", { name: "Open Road trip on the right" }).click();
+test("dragging an artist gathers their songs, and nothing is saved until it's applied", async ({ page }) => {
+  await page.getByLabel("Search every playlist").fill("odalys");
+  const artist = page.getByRole("button", { name: /^Odalys Wren \d+ songs/ });
+  await expect(artist).toContainText("20 songs in 7 playlists");
+  await drag(page, artist, pane(page, "New playlist"));
 
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Rainy day", "Road trip"]);
+  await expect(songsIn(page, "New playlist")).toHaveCount(20);
+  await expect(pane(page, "Slow Sunday")).toContainText("11 songs");
+
+  await page.getByRole("button", { name: "Review" }).click();
+  const review = page.getByRole("dialog");
+  await expect(review.getByRole("row", { name: /^Everything, all at once/ })).toHaveText(/144\s*124/);
+  await expect(review.getByRole("row", { name: /^New playlist/ })).toHaveText(/0\s*20/);
+  await review.getByRole("button", { name: "Apply changes" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved");
+
+  await page.getByRole("button", { name: "Undo last save" }).click();
+  // Each song goes back to its exact spot, which takes many small writes.
+  await expect(page.getByRole("status")).toContainText("Undone", { timeout: 15_000 });
+  await expect(pane(page, "New playlist")).toContainText("0 songs");
+  await expect(pane(page, "Slow Sunday")).toContainText("22 songs");
+  await expect(songsIn(page, "Slow Sunday").first()).toContainText("Quiet Satellite");
 });
 
-test("a playlist that can't be opened says why", async ({ page }) => {
-  await page.goto("/demo");
-  await page.getByRole("button", { name: "Open A friend's mix on the left" }).click();
+test("a save that stops halfway loses nothing and can be put back", async ({ page }) => {
+  await page.getByRole("button", { name: "Demo options" }).click();
+  await page.getByRole("button", { name: "Drop the connection halfway" }).click();
+  await drag(page, songsIn(page, "Road trip").first(), pane(page, "Slow Sunday"));
+  await page.getByRole("button", { name: "Review" }).click();
+  await page.getByRole("button", { name: "Apply changes" }).click();
 
-  await expect(pane(page, "A friend's mix").getByRole("alert")).toHaveText(
-    "Only the owner can open this playlist.",
-  );
+  const problem = page.getByRole("dialog", { name: "Stopped partway" });
+  await expect(problem).toContainText("No songs were lost");
+  await problem.getByRole("button", { name: "Put everything back" }).click();
+  await expect(page.getByRole("status")).toContainText("back as it was");
+
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(pane(page, "Slow Sunday")).toContainText("22 songs");
+  await expect(songsIn(page, "Road trip").first()).toContainText("Borrowed Harbor");
 });
+
+test("songs can be moved with only the keyboard", async ({ page }) => {
+  await page.getByRole("listbox", { name: "Songs in Road trip" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("m");
+  await page.keyboard.type("new");
+  await page.keyboard.press("Enter");
+
+  await expect(songsIn(page, "New playlist")).toContainText(["Borrowed Telephone", "Borrowed Orchard"]);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pane(page, "New playlist")).toContainText("0 songs");
+});
+
+test("someone else's playlist refuses songs", async ({ page }) => {
+  await drag(page, songsIn(page, "Road trip").first(), page.getByRole("button", { name: /^A friend's mix/ }));
+  await expect(page.getByRole("button", { name: "Review" })).toBeHidden();
+  await expect(pane(page, "Road trip")).toContainText("28 songs");
+});
+
+test("up to six playlists open side by side", async ({ page }) => {
+  await page.getByRole("button", { name: /^Rainy day/ }).click();
+  await page.getByRole("button", { name: /^Late shift/ }).click();
+  await page.getByRole("button", { name: /^Gym, no skips/ }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Road trip", "Slow Sunday", "New playlist", "Rainy day", "Late shift", "Gym, no skips",
+  ]);
+});
+
+function pane(page: Page, name: string): Locator {
+  return page.getByRole("region", { name, exact: true });
+}
+
+function songsIn(page: Page, name: string): Locator {
+  return pane(page, name).getByRole("option");
+}
+
+async function drag(page: Page, from: Locator, to: Locator): Promise<void> {
+  const start = (await from.boundingBox())!;
+  const end = (await to.boundingBox())!;
+  await page.mouse.move(start.x + 30, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });
+  await page.mouse.up();
+}

@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { albumsOf, Mosaic } from "@/components/ui/cover";
 import { tintOf } from "@/components/ui/cover-art";
 import { Icon } from "@/components/ui/icons";
+import { SearchField } from "@/components/ui/search-field";
 import { canMove } from "@/lib/music/move";
 import type { TrackList as List } from "@/lib/music/plan";
 import { artistsIn, matcher, matchesTrack } from "@/lib/music/search";
@@ -25,6 +26,7 @@ export interface PaneProps {
   /** Only while something is dragged over it. */
   readonly drag: Drag | null;
   readonly selected: ReadonlySet<string> | null;
+  readonly helpId: string;
   onSelect(uris: readonly string[]): void;
   onSend(uris: readonly string[], copy: boolean): void;
   onChange(change: Change): void;
@@ -33,7 +35,7 @@ export interface PaneProps {
 
 /** One open playlist. */
 export function Pane(props: PaneProps) {
-  const { slot, playlist, list, saved, drag, selected, onSelect, onSend, onClose } = props;
+  const { slot, playlist, list, saved, drag, selected, helpId, onSelect, onSend, onClose } = props;
   const { id, name } = playlist;
   const beginDrag = useBeginDrag();
   const [filter, setFilter] = useState("");
@@ -68,6 +70,8 @@ export function Pane(props: PaneProps) {
       className={styles.pane}
       aria-label={name}
       style={{ "--tint": tintOf(id, saved?.items) } as CSSProperties}
+      tabIndex={-1}
+      data-focus-home
       data-slot={slot}
       data-drop-list={id}
       data-over={drag ? (drag.refusal === null ? "ready" : "refused") : undefined}
@@ -96,23 +100,21 @@ export function Pane(props: PaneProps) {
       </header>
 
       {list && all.length > 0 && (
-        <div className={styles.filter}>
-          <Icon name="search" size={15} />
-          <input
-            type="search"
-            placeholder="Find in this playlist"
-            aria-label={`Find in ${name}`}
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          />
+        <SearchField
+          className={styles.filter}
+          label={`Find in ${name}`}
+          placeholder="Find in this playlist"
+          value={filter}
+          onChange={setFilter}
+        >
           {(added > 0 || leaving > 0) && (
             <span className={styles.delta}>
               {added > 0 && <span data-kind="in">+{added}</span>}
               {leaving > 0 && <span data-kind="out">−{leaving}</span>}
-              <span className={styles.hidden}>waiting to be saved</span>
+              <span className="visually-hidden">waiting to be saved</span>
             </span>
           )}
-        </div>
+        </SearchField>
       )}
 
       {artists.length > 0 && (
@@ -158,7 +160,14 @@ export function Pane(props: PaneProps) {
             filter={filter}
             arriving={arriving}
             selected={chosen}
+            helpId={helpId}
             onSelect={onSelect}
+            onToggle={(uri) => {
+              // Works on the whole selection, including songs the filter hides.
+              const all = new Set(selected);
+              if (!all.delete(uri)) all.add(uri);
+              onSelect([...all]);
+            }}
             onSend={onSend}
           />
         )}
@@ -166,10 +175,17 @@ export function Pane(props: PaneProps) {
       </div>
 
       {chosen.size > 0 && !drag && (
-        <div className={styles.selection} role="toolbar" aria-label="Selected songs">
-          <b>{chosen.size} selected</b>
-          <button type="button" onClick={() => onSend([...chosen], false)}>Move to…</button>
-          <button type="button" onClick={() => onSend([...chosen], true)}>Copy to…</button>
+        <div className={styles.selection} role="group" aria-label="Selected songs">
+          <b>
+            {chosen.size}
+            <span> selected</span>
+          </b>
+          <button type="button" title="Move to a playlist (M)" onClick={() => onSend([...chosen], false)}>
+            Move<span> to…</span>
+          </button>
+          <button type="button" title="Copy to a playlist (C)" onClick={() => onSend([...chosen], true)}>
+            Copy<span> to…</span>
+          </button>
           <button type="button" aria-label="Clear selection" onClick={() => onSelect([])}>
             <Icon name="close" size={15} />
           </button>

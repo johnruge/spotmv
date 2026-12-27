@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyProjection,
   readLibrary,
+  rebase,
   undo as undoBackup,
   type Backup,
   type Library,
-  type Outcome,
   type ReadList,
 } from "@/lib/music/apply";
-import type { MusicError, MusicService } from "@/lib/music/service";
-import { project, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
+import { LIKED_SONGS, type MusicError, type MusicService } from "@/lib/music/service";
+import { project, sameTracks, type Change, type Projection, type StagedChange } from "@/lib/music/staging";
 import { songs } from "./words";
 
 /** What the app is doing with the user's playlists right now. */
@@ -22,7 +22,7 @@ export type Run =
       readonly backup: Backup | null;
       readonly error: MusicError;
     }
-  | { readonly status: "outdated"; readonly names: readonly string[] };
+  | { readonly status: "outdated"; readonly undoing: boolean; readonly names: readonly string[] };
 
 export interface Notice {
   readonly id: number;
@@ -104,7 +104,7 @@ export function useDesk(service: MusicService) {
         try {
           setLibrary({ status: "ready", ...(await readLibrary(service)) });
         } catch {
-          setLibrary({ status: "failed" });
+          // Keep showing what was there. Saving checks it against the service anyway.
         }
         return;
       }
@@ -121,23 +121,26 @@ export function useDesk(service: MusicService) {
   }, []);
 
   const reportOutdated = useCallback(
-    async (listIds: readonly string[]) => {
+    async (listIds: readonly string[], undoing: boolean) => {
       await refresh(null);
-      setRun({ status: "outdated", names: listIds.map(nameOf) });
+      setRun({ status: "outdated", undoing, names: listIds.map(nameOf) });
     },
     [nameOf, refresh],
   );
 
-  const save = useCallback(async () => {
-    if (library.status !== "ready") return;
+  /** Sends the waiting changes. Resolves to whether everything was saved. */
+  const save = useCallback(async (): Promise<boolean> => {
+    if (library.status !== "ready") return false;
     setRun({ status: "working", undoing: false, done: 0, total: 0 });
     const outcome = await applyProjection(service, library.lists, projection, onProgress);
     switch (outcome.status) {
       case "outdated":
-        return reportOutdated(outcome.listIds);
+        await reportOutdated(outcome.listIds, false);
+        return false;
       case "stopped":
-        if (outcome.backup) await refresh(outcome.backup.after);
-        return setRun({ ...outcome, undoing: false });
+        await refresh(outcome.backup?.after ?? null);
+        setRun({ ...outcome, undoing: false });
+        return false;
       case "done": {
         const moved = projection.steps.reduce((sum, step) => sum + step.songs, 0);
         await refresh(outcome.backup.after);
@@ -145,33 +148,27 @@ export function useDesk(service: MusicService) {
         setHistory((now) => [...now, outcome.backup]);
         setRun(IDLE);
         say(moved > 0 ? `Saved. ${songs(moved)} in place.` : "Saved.");
+        return true;
       }
     }
   }, [library, projection, service, onProgress, refresh, reportOutdated, say]);
 
+  /** Restores a backup, and says what the user ends up with. */
   const putBack = useCallback(
-    async (backup: Backup): Promise<Outcome> => {
+    async (backup: Backup, success: string) => {
       setRun({ status: "working", undoing: true, done: 0, total: 0 });
       const outcome = await undoBackup(service, backup, onProgress);
-      if (outcome.status === "outdated") {
-        await reportOutdated(outcome.listIds);
-      } else {
-        if (outcome.backup) await refresh(outcome.backup.after);
-        setRun(outcome.status === "stopped" ? { ...outcome, undoing: true } : IDLE);
-      }
-      if (outcome.status === "done") {
-        // The lists are as the previous save left them, but with new snapshots.
-        const read = new Map(outcome.backup.after?.map((list) => [list.id, list]));
-        setHistory((now) =>
-          now.map((older) => ({
-            ...older,
-            after: older.after?.map((list) => read.get(list.id) ?? list) ?? null,
-          })),
-        );
-      }
-      return outcome;
+      if (outcome.status === "outdated") return reportOutdated(outcome.listIds, true);
+
+      await refresh(outcome.backup?.after ?? null);
+      if (outcome.status === "stopped") return setRun({ ...outcome, undoing: true });
+
+      const now = outcome.backup.after ?? [];
+      setHistory((older) => older.map((entry) => rebase(entry, backup, now)));
+      setRun(IDLE);
+      say(isLikedReordered(backup, now) ? `${success} Songs returned to Liked Songs are at its top.` : success);
     },
-    [service, onProgress, refresh, reportOutdated],
+    [service, onProgress, refresh, reportOutdated, say],
   );
 
   /** Undoes the last save. */
@@ -180,22 +177,15 @@ export function useDesk(service: MusicService) {
     if (!last) return;
     setNotice(null);
     setHistory((now) => now.slice(0, -1));
-    const outcome = await putBack(last);
-    if (outcome.status === "done") say("Undone. Every song is back where it was.");
-  }, [history, putBack, say]);
+    await putBack(last, "Undone.");
+  }, [history, putBack]);
 
   /** After a save or an undo stopped halfway: puts everything back. */
   const recover = useCallback(async () => {
     if (run.status !== "stopped" || !run.backup) return;
-    const outcome = await putBack(run.backup);
-    if (outcome.status === "done") {
-      say(
-        changes.length > 0
-          ? "Every song is back where it was. Your changes are still waiting."
-          : "Every song is back where it was.",
-      );
-    }
-  }, [run, putBack, changes, say]);
+    const waiting = changes.length > 0 ? " Your changes are still waiting." : "";
+    await putBack(run.backup, `Everything is back as it was.${waiting}`);
+  }, [run, putBack, changes]);
 
   /** Closes a problem. A half-made save stays as it is, and can still be undone. */
   const dismissProblem = useCallback(() => {
@@ -229,6 +219,12 @@ export function useDesk(service: MusicService) {
 }
 
 export type DeskState = ReturnType<typeof useDesk>;
+
+/** Spotify puts songs added to Liked Songs at the top, so undo can't return them to their old spot. */
+function isLikedReordered({ before }: Backup, now: readonly ReadList[]): boolean {
+  const [was, is] = [before, now].map((lists) => lists.find(({ id }) => id === LIKED_SONGS));
+  return !!was && !!is && !sameTracks(was.items, is.items);
+}
 
 function nothingToDo(change: Change, nameOf: (id: string) => string): string {
   switch (change.kind) {

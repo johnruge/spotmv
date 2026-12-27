@@ -36,33 +36,7 @@
 }
 
 .search {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   margin: 0 1rem 0.5rem;
-  padding: 0 0.75rem;
-  border-radius: 0.875rem;
-  background: rgb(0 0 0 / 0.28);
-  color: var(--quiet);
-}
-
-.search:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--green);
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  height: 2.75rem;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--text);
-  font-size: 1rem;
-}
-
-.search input::placeholder {
-  color: var(--quiet);
 }
 
 .places {

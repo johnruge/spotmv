@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Flight } from "@/components/landing/flight";
+import { Brand } from "@/components/ui/brand";
 import buttons from "@/components/ui/button.module.css";
-import { Icon } from "@/components/ui/icons";
 import styles from "./page.module.css";
 
 const REPO = "https://github.com/johnruge/spotmv";
@@ -10,12 +10,7 @@ export default function Home() {
   return (
     <main className={styles.page}>
       <nav className={styles.nav} aria-label="Main">
-        <b className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true">
-            <Icon name="arrow" size={16} strokeWidth="2.6" />
-          </span>
-          spotmv
-        </b>
+        <Brand />
         <a href={REPO}>Code on GitHub</a>
       </nav>
 

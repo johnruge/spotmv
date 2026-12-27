@@ -37,6 +37,8 @@ export type Target =
 
 export interface Drag {
   readonly payload: Payload;
+  /** False until the pointer has gone far enough to mean it. Nothing can be dropped before that. */
+  readonly underway: boolean;
   readonly copy: boolean;
   readonly target: Target | null;
   /** Why it can't be dropped there, or null if it can. */
@@ -48,6 +50,8 @@ interface DragHandlers {
   check(payload: Payload, target: Target): string | null;
   /** Returns false if nothing came of it, and the songs swim home. */
   drop(payload: Payload, target: Target, copy: boolean): boolean;
+  /** Something was dropped where it can't go. */
+  refuse(reason: string): void;
 }
 
 /** Starts a drag once the pointer has moved far enough, or after a long press on a touch screen. */
@@ -66,6 +70,10 @@ export const LANDING_STAGGER_MS = 45;
 const MAX_CARDS = 9;
 const MOUSE_SLOP = 5;
 const TOUCH_SLOP = 10;
+/** A press that travels less than this is a shaky click, not a drag. */
+const COMMIT_DISTANCE = 24;
+/** Room for a card, so the ones in the air don't leave the screen. */
+const CARD_ROOM = 262;
 const LONG_PRESS_MS = 260;
 
 interface Flight {
@@ -82,19 +90,21 @@ interface Card {
   readonly origin: Point;
 }
 
-export function DragProvider({ check, drop, children }: DragHandlers & { children: ReactNode }) {
+export function DragProvider({ check, drop, refuse, children }: DragHandlers & { children: ReactNode }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const layer = useRef<HTMLDivElement>(null);
   const pointer = useRef<Point>({ x: 0, y: 0 });
   const swarm = useRef<Swarm | null>(null);
   const stop = useRef<(() => void) | null>(null);
+  /** Works out the target again, for when things move under a pointer that doesn't. */
+  const retarget = useRef<(() => void) | null>(null);
   const flights = useRef(0);
 
   // The latest handlers, for listeners that outlive a render.
-  const handlers = useRef<DragHandlers>({ check, drop });
+  const handlers = useRef<DragHandlers>({ check, drop, refuse });
   useLayoutEffect(() => {
-    handlers.current = { check, drop };
+    handlers.current = { check, drop, refuse };
   });
 
   // Moves the cards on every frame, without going through React.
@@ -106,13 +116,14 @@ export function DragProvider({ check, drop, children }: DragHandlers & { childre
     let last = performance.now();
     let frame = 0;
     const draw = (now: number) => {
-      school.step(pointer.current, now - last);
+      const { x, y } = pointer.current;
+      school.step({ x: Math.min(x, window.innerWidth - CARD_ROOM), y }, now - last);
       last = now;
       cards.forEach((card, i) => {
-        const { x, y, tilt } = school.fish[i]!;
-        card.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg)`;
+        const fish = school.fish[i]!;
+        card.style.transform = `translate(${fish.x}px, ${fish.y}px) rotate(${fish.tilt}deg)`;
       });
-      scrollNearEdge(pointer.current);
+      if (retarget.current && scrollNearEdge(pointer.current)) retarget.current();
       if (swarm.current === school) frame = requestAnimationFrame(draw);
     };
     draw(last);
@@ -122,7 +133,8 @@ export function DragProvider({ check, drop, children }: DragHandlers & { childre
   useEffect(() => () => stop.current?.(), []);
 
   const begin = useCallback<Begin>((event, getPayload) => {
-    if (event.button !== 0 || !event.isPrimary) return;
+    // Control-click opens the menu on a Mac, which would swallow the release.
+    if (event.button !== 0 || !event.isPrimary || event.ctrlKey) return;
     stop.current?.();
 
     const touch = event.pointerType === "touch";
@@ -133,13 +145,19 @@ export function DragProvider({ check, drop, children }: DragHandlers & { childre
     let current: Drag | null = null;
     let lifted: HTMLElement[] = [];
     let timer = 0;
+    let copyKey = false;
+    let underway = false;
 
-    const update = (copyKey: boolean) => {
+    const update = () => {
       if (!current) return;
       const { payload } = current;
-      const target = targetAt(pointer.current, payload);
+      const { x, y } = pointer.current;
+      underway ||= Math.hypot(x - start.x, y - start.y) > COMMIT_DISTANCE;
+      if (underway) retarget.current = update;
+      const target = underway ? targetAt(pointer.current, payload) : null;
       const next: Drag = {
         payload,
+        underway,
         copy: copyKey || (payload.kind === "tracks" && payload.copyOnly === true),
         target,
         refusal: target && handlers.current.check(payload, target),
@@ -158,20 +176,23 @@ export function DragProvider({ check, drop, children }: DragHandlers & { childre
       for (const element of lifted) element.toggleAttribute("data-lifted", true);
       document.documentElement.toggleAttribute("data-dragging", true);
       window.getSelection()?.removeAllRanges();
-      current = { payload, copy: false, target: null, refusal: null };
+      current = { payload, underway: false, copy: false, target: null, refusal: null };
       setDrag(current);
       setFlight({
         key: (flights.current += 1),
         cards: found.cards,
         total: payload.kind === "playlist" ? 0 : payload.tracks.length,
       });
-      update(false);
+      update();
     };
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
+      // The button was let go somewhere this page couldn't see.
+      if (!touch && (e.buttons & 1) === 0) return onCancel();
       pointer.current = { x: e.clientX, y: e.clientY };
-      if (current) return update(e.altKey);
+      copyKey = e.altKey;
+      if (current) return update();
       const distance = Math.hypot(e.clientX - start.x, e.clientY - start.y);
       if (touch ? distance > TOUCH_SLOP : distance > MOUSE_SLOP) {
         // On a touch screen, moving before the long press means scrolling.
@@ -183,9 +204,11 @@ export function DragProvider({ check, drop, children }: DragHandlers & { childre
     const onUp = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
       if (!current) return finish();
-      update(e.altKey);
+      copyKey = e.altKey;
+      update();
       const { payload, target, copy, refusal } = current;
-      swallowNextClick();
+      // A shaky click is still a click. A long press isn't.
+      if (underway || touch) swallowNextClick();
       const origins = swarmOrigins(layer.current);
       let landed = false;
       if (target && refusal === null) {
@@ -195,27 +218,32 @@ export function DragProvider({ check, drop, children }: DragHandlers & { childre
         });
       }
       finish(landed ? { target: target! } : { origins });
+      if (target && refusal !== null) handlers.current.refuse(refusal);
     };
 
+    // While songs are in the air, no other shortcut should do anything.
     const onKey = (e: KeyboardEvent) => {
       if (!current) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        finish({ origins: swarmOrigins(layer.current) });
-      } else if (e.key === "Alt") {
-        e.preventDefault();
-        update(e.type === "keydown");
-      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape") onCancel();
+      if (e.key !== "Alt") return;
+      copyKey = e.type === "keydown";
+      update();
     };
 
-    const onCancel = () => finish(current ? { origins: swarmOrigins(layer.current) } : undefined);
+    const onCancel = () => {
+      if (!current) return finish();
+      swallowReleaseOf(pointerId);
+      finish({ origins: swarmOrigins(layer.current) });
+    };
     // Without this the page would scroll under a finger that is dragging.
     const onTouchMove = (e: TouchEvent) => {
       if (current && e.cancelable) e.preventDefault();
     };
     const onContextMenu = (e: Event) => {
       if (touch) e.preventDefault();
+      else if (!current) finish();
     };
 
     const finish = (ending?: Ending) => {
@@ -231,6 +259,7 @@ export function DragProvider({ check, drop, children }: DragHandlers & { childre
       document.documentElement.removeAttribute("data-dragging");
       for (const element of lifted) element.removeAttribute("data-lifted");
       stop.current = null;
+      retarget.current = null;
       if (!current) return;
       current = null;
       setDrag(null);
@@ -420,7 +449,7 @@ function targetAt({ x, y }: Point, payload: Payload): Target | null {
 function sameDrag(a: Drag, b: Drag): boolean {
   const place = ({ target }: Drag) =>
     target && (target.kind === "list" ? `list ${target.id}` : `slot ${target.index}`);
-  return a.copy === b.copy && a.refusal === b.refusal && place(a) === place(b);
+  return a.underway === b.underway && a.copy === b.copy && a.refusal === b.refusal && place(a) === place(b);
 }
 
 function cardsIn(layer: HTMLElement): HTMLElement[] {
@@ -446,14 +475,21 @@ function isVisible(element: HTMLElement): boolean {
 
 const EDGE = 56;
 
-/** Scrolls a list, or the desk on a small screen, when the pointer waits near its edge. */
-function scrollNearEdge({ x, y }: Point): void {
+/**
+ * Scrolls a list, or the desk on a small screen, when the pointer waits near its
+ * edge. Returns whether anything moved.
+ */
+function scrollNearEdge({ x, y }: Point): boolean {
+  let moved = false;
   let element = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-scroller]");
   while (element) {
     const { left, right, top, bottom } = element.getBoundingClientRect();
+    const { scrollLeft, scrollTop } = element;
     element.scrollBy(push(x, left, right), push(y, top, bottom));
+    moved ||= element.scrollLeft !== scrollLeft || element.scrollTop !== scrollTop;
     element = element.parentElement?.closest<HTMLElement>("[data-scroller]");
   }
+  return moved;
 }
 
 function push(at: number, start: number, end: number): number {
@@ -470,4 +506,19 @@ function swallowNextClick(): void {
   };
   window.addEventListener("click", swallow, { capture: true, once: true });
   setTimeout(() => window.removeEventListener("click", swallow, true), 0);
+}
+
+/** After a drag is cancelled with the button still down, letting go shouldn't click either. */
+function swallowReleaseOf(pointerId: number): void {
+  const stop = () => {
+    window.removeEventListener("pointerup", onUp, true);
+    window.removeEventListener("pointerdown", stop, true);
+  };
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return;
+    stop();
+    swallowNextClick();
+  };
+  window.addEventListener("pointerup", onUp, true);
+  window.addEventListener("pointerdown", stop, true);
 }
