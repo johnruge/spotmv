@@ -17,8 +17,8 @@ the history.
 ## Use it with your own playlists
 
 Spotify only opens an app to everyone when a registered business runs it. For
-everyone else, the way to use it is with a Spotify app of your own, which takes a
-few minutes and needs Spotify Premium. The
+everyone else, the way to use it is with a Spotify app of your own, which takes
+about ten minutes and needs Spotify Premium. The
 [set-up page](https://spotmv.vercel.app/setup) has more detail, and what to know first.
 
 1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard).
@@ -46,8 +46,8 @@ restart. Older ones are deleted, because Spotify doesn't let apps keep its data 
 good. Disconnecting deletes the sign-in and the history.
 If the sign-in ended by itself, delete `.spotmv/` to clear the history sooner.
 
-Try it on a playlist you don't mind losing first. Spotify also limits how much
-an app can read in a day. If you reach it, spotmv stops and says when to come back.
+Try it on a small playlist first. Spotify also limits how much an app can ask
+for. If you reach that, spotmv stops and says when to come back.
 
 ## Finding your way around
 
