@@ -28,61 +28,63 @@ export default function Home() {
 
       <Flight />
 
-      <section className={styles.story}>
-        <h2>Bulk edits, without the worry</h2>
-        <dl>
-          <div>
-            <dt>See it before it happens</dt>
-            <dd>
-              Changes wait at the bottom of the screen while you keep going. The review shows every playlist that will
-              change, with its count before and after. Nothing is written until you apply it.
-            </dd>
-          </div>
-          <div>
-            <dt>No song gets lost in a move</dt>
-            <dd>
-              Songs are added to the new playlist before they leave the old one. If the connection
-              drops halfway, some may be in both, and one button puts them back.
-            </dd>
-          </div>
-          <div>
-            <dt>Put it all back</dt>
-            <dd>
-              A backup is taken before every save, so one click undoes it and each song returns to its
-              old spot. Liked Songs go to the top, because Spotify keeps those newest first.
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <div className={styles.sheet}>
+        <section className={styles.story}>
+          <h2>Bulk edits, without the worry</h2>
+          <dl>
+            <div>
+              <dt>See it before it happens</dt>
+              <dd>
+                Changes wait at the bottom of the screen while you keep going. The review shows every playlist that will
+                change, with its count before and after. Nothing is written until you apply it.
+              </dd>
+            </div>
+            <div>
+              <dt>No song gets lost in a move</dt>
+              <dd>
+                Songs are added to the new playlist before they leave the old one. If the connection
+                drops halfway, some may be in both, and one button puts them back.
+              </dd>
+            </div>
+            <div>
+              <dt>Put it all back</dt>
+              <dd>
+                A backup is taken before every save, so one click undoes it and each song returns to its
+                old spot. Liked Songs go to the top, because Spotify keeps those newest first.
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-      <section className={styles.built}>
-        <div>
-          <h2>How it’s built</h2>
-          <p>
-            TypeScript throughout, with Next.js and React. The dragging, the animation and the
-            artwork are written from scratch, with no component library.
-          </p>
-          <p>
-            Every edit is planned by plain functions that never touch the network, so what you
-            preview is exactly what gets sent. The demo runs those same functions against an in-memory
-            stand-in for Spotify that enforces its limits and can fail on purpose.
-          </p>
-          <p>
-            <a href={REPO}>Read the code</a> or <a href={`${REPO}/blob/main/docs/PLAN.md`}>the plan</a>.
-          </p>
-        </div>
-        <div>
-          <h2>What’s next</h2>
-          <p>
-            Signing in with Spotify is the next piece, so for now this is a demo. Spotify limits
-            personal apps to five invited people, so the first version will be small.
-          </p>
-        </div>
-      </section>
+        <section className={styles.built}>
+          <div>
+            <h2>How it’s built</h2>
+            <p>
+              TypeScript throughout, with Next.js and React. The dragging, the animation and the
+              artwork are written from scratch, with no component library.
+            </p>
+            <p>
+              Every edit is planned by plain functions that never touch the network, so what you
+              preview is exactly what gets sent. The demo runs those same functions against an in-memory
+              stand-in for Spotify that enforces its limits and can fail on purpose.
+            </p>
+            <p>
+              <a href={REPO}>Read the code</a> or <a href={`${REPO}/blob/main/docs/PLAN.md`}>the plan</a>.
+            </p>
+          </div>
+          <div>
+            <h2>What’s next</h2>
+            <p>
+              Signing in with Spotify is the next piece, so for now this is a demo. Spotify limits
+              personal apps to five invited people, so the first version will be small.
+            </p>
+          </div>
+        </section>
 
-      <footer className={styles.footer}>
-        spotmv is an independent project. It isn’t made by or affiliated with Spotify.
-      </footer>
+        <footer className={styles.footer}>
+          spotmv is an independent project. It isn’t made by or affiliated with Spotify.
+        </footer>
+      </div>
     </main>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { Backdrop } from "@/components/ui/backdrop";
 import "./globals.css";
 
 // Downloaded when the app is built, so visitors never contact Google.
@@ -19,7 +20,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang="en" className={font.variable}>
-      <body>{children}</body>
+      <body>
+        <Backdrop />
+        {children}
+      </body>
     </html>
   );
 }
