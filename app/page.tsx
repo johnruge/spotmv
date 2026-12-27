@@ -1,13 +1,89 @@
 import Link from "next/link";
+import { Flight } from "@/components/landing/flight";
+import { Brand } from "@/components/ui/brand";
+import buttons from "@/components/ui/button.module.css";
+import styles from "./page.module.css";
+
+const REPO = "https://github.com/johnruge/spotmv";
 
 export default function Home() {
   return (
-    <main>
-      <h1>spotmv</h1>
-      <p>Move songs between your Spotify playlists. The web app is being built.</p>
-      <p>
-        <Link href="/demo">Look around the demo</Link>, filled with invented playlists.
-      </p>
+    <main className={styles.page}>
+      <nav className={styles.nav} aria-label="Main">
+        <Brand />
+        <a href={REPO}>Code on GitHub</a>
+      </nav>
+
+      <section className={styles.hero}>
+        <div>
+          <h1>Move a whole artist in one drag</h1>
+          <p>
+            spotmv opens your Spotify playlists side by side. Search for an artist, drop them on a
+            playlist, and every one of their songs goes along.
+          </p>
+          <Link href="/demo" className={`${buttons.primary} ${styles.cta}`}>
+            Try the demo
+          </Link>
+          <small>No account needed. The music in it is invented.</small>
+        </div>
+        <Flight />
+      </section>
+
+      <section className={styles.story}>
+        <h2>Bulk edits, without the worry</h2>
+        <dl>
+          <div>
+            <dt>See it before it happens</dt>
+            <dd>
+              Drops wait in a tray while you keep going. The review shows every playlist that will
+              change, with its count before and after. Nothing is written until you apply it.
+            </dd>
+          </div>
+          <div>
+            <dt>No song gets lost in a move</dt>
+            <dd>
+              Songs are added to the new playlist before they leave the old one. If the connection
+              drops halfway, some may be in both, and one button puts them back.
+            </dd>
+          </div>
+          <div>
+            <dt>Put it all back</dt>
+            <dd>
+              A backup is taken before every save, so one click undoes it and each song returns to its
+              old spot. Liked Songs go to the top, because Spotify keeps those newest first.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className={styles.built}>
+        <div>
+          <h2>How it’s built</h2>
+          <p>
+            TypeScript throughout, with Next.js and React. The dragging, the animation and the
+            artwork are written from scratch, with no component library.
+          </p>
+          <p>
+            Every edit is planned by plain functions that never touch the network, so what you
+            preview is exactly what gets sent. The demo runs those same functions against an in-memory
+            stand-in for Spotify that enforces its limits and can fail on purpose.
+          </p>
+          <p>
+            <a href={REPO}>Read the code</a> or <a href={`${REPO}/blob/main/docs/PLAN.md`}>the plan</a>.
+          </p>
+        </div>
+        <div>
+          <h2>What’s next</h2>
+          <p>
+            Signing in with Spotify is the next piece, so for now this is a demo. Spotify limits
+            personal apps to five invited people, so the first version will be small.
+          </p>
+        </div>
+      </section>
+
+      <footer className={styles.footer}>
+        spotmv is an independent project. It isn’t made by or affiliated with Spotify.
+      </footer>
     </main>
   );
 }

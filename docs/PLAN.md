@@ -1,6 +1,6 @@
 # spotmv web: the plan
 
-Turn spotmv from a Python CLI into a web app: open two playlists side by side,
+Turn spotmv from a Python CLI into a web app: open playlists side by side,
 drag songs or a whole artist between them, review the changes, confirm, undo.
 
 This file is the source of truth for what gets built and in what order. Each
@@ -35,8 +35,8 @@ real one.
 3. Tracks are the same only if their Spotify URI is the same.
 4. Save a backup before any write, and offer undo from it.
 5. Batch writes: 100 tracks for playlists, 50 for Liked Songs.
-6. Refuse to sort or restore playlists that contain local files, because
-   Spotify can't add them back.
+6. Refuse to sort playlists that contain local files, because Spotify can't add
+   them back. Undo leaves local files where they are and works around them.
 7. On `QUOTA_EXCEEDED`, stop. Don't retry. Tell the user when to come back.
 8. Match an artist by exact name, ignoring case, anywhere in a track's artist list.
 9. Moving removes every copy of a track from the source but adds it only once.
@@ -71,11 +71,13 @@ steps that happen outside the code.
   pure functions. (needs 02, can run alongside 03)
 - [x] **05 Playlist screen.** Playlists on the left, two open side by side,
   running on the fake data at `/demo`. (needs 02)
-- [ ] **06 Drag and drop.** Drag one song, several, or a whole artist. Changes
-  collect in a tray. Everything also works by keyboard. (needs 03, 05)
-- [ ] **07 Review, confirm, undo.** Show exact before and after counts, apply,
+- [x] **06 Drag and drop.** Up to six playlists at once, and a search across all
+  of them. Drag one song, several, or a whole artist. Changes collect in a tray.
+  Everything also works by keyboard. Includes the visual design: dark glass, green,
+  and drawn artwork instead of real covers. (needs 03, 05)
+- [x] **07 Review, confirm, undo.** Show exact before and after counts, apply,
   save the backup, undo. Test a failure halfway through. (needs 06)
-- [ ] **08 Landing page.** Explains the project, leads with the demo, and says
+- [x] **08 Landing page.** Explains the project, leads with the demo, and says
   how it was built. (can run alongside 06 and 07)
 
 **Checkpoint:** share the demo link. Decide what to change before stage 2.
@@ -88,6 +90,7 @@ steps that happen outside the code.
 - [ ] **10 Read real playlists.** Real `MusicService` reads, cached to protect
   the shared quota, with a friendly message when it runs out. (needs 09)
 - [ ] **11 Write to real playlists.** Batched writes with the rules above.
+  Keep backups in the browser so undo survives a reload.
   (needs 07, 10) *By hand: try it on a throwaway playlist before merging.*
 
 ### Stage 3: let people in

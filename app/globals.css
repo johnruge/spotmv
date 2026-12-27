@@ -1,15 +1,143 @@
+/* Registered so the background can fade from one colour to another. */
+@property --glow-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0f6b3a;
+}
+@property --glow-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b4f5c;
+}
+
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+
+  --green: #1ed760;
+  --green-bright: #3be477;
+  --green-soft: rgb(30 215 96 / 0.16);
+  --on-green: #04150a;
+  --amber: #ffc46b;
+  --red: #ff8f8a;
+
+  --ground: #070a09;
+  --text: #f5f8f6;
+  --quiet: #a9b4ae;
+  --line: rgb(255 255 255 / 0.1);
+  --line-strong: rgb(255 255 255 / 0.2);
+
+  /* Glass: a tint, a bright top edge, and a soft shadow underneath. */
+  --glass: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.045));
+  --glass-raised: linear-gradient(180deg, rgb(62 74 68 / 0.72), rgb(30 38 34 / 0.74));
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow: 0 1.5rem 3.5rem -1rem rgb(0 0 0 / 0.6);
+
+  --radius: 1.375rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  min-height: 100dvh;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 4rem 1.5rem;
+/* The light behind the glass. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(52rem 40rem at 12% -8%, color-mix(in oklab, var(--glow-a) 85%, transparent), transparent 70%),
+    radial-gradient(48rem 42rem at 96% 18%, color-mix(in oklab, var(--glow-b) 75%, transparent), transparent 70%),
+    radial-gradient(60rem 36rem at 50% 115%, color-mix(in oklab, var(--glow-a) 60%, transparent), transparent 72%),
+    var(--ground);
+  transition: --glow-a 1.2s ease, --glow-b 1.2s ease;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:focus-visible {
+  outline: 2px solid var(--green-bright);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: #151b18;
+    --glass-raised: #232b27;
+  }
 }

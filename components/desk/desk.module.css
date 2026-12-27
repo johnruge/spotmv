@@ -1,0 +1,204 @@
+.desk {
+  display: grid;
+  grid-template:
+    "library toolbar" auto
+    "library panes" minmax(0, 1fr)
+    "library tray" auto / clamp(14rem, 20vw, 17.5rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  height: 100dvh;
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+.desk:not([data-library]) {
+  grid-template:
+    "toolbar" auto
+    "panes" minmax(0, 1fr)
+    "tray" auto / minmax(0, 1fr);
+}
+
+.desk:not([data-library]) .library {
+  display: none;
+}
+
+.library {
+  display: grid;
+  grid-area: library;
+  min-height: 0;
+}
+
+.toolbar {
+  grid-area: toolbar;
+  min-height: 2.5rem;
+}
+
+.panes {
+  display: grid;
+  grid-area: panes;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  /* Scrolls sideways once the playlists would get too narrow to read. The
+     padding keeps their shadows from being cut off. */
+  margin: -0.75rem;
+  padding: 0.75rem;
+  overflow: auto hidden;
+}
+
+.panes[data-views="2"],
+.panes[data-views="4"] {
+  grid-template-columns: repeat(2, minmax(15rem, 1fr));
+}
+
+.panes[data-views="3"],
+.panes[data-views="6"] {
+  grid-template-columns: repeat(3, minmax(15rem, 1fr));
+}
+
+.tray {
+  display: flex;
+  grid-area: tray;
+  min-width: 0;
+  outline: none;
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--quiet);
+  text-align: center;
+  text-wrap: balance;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.empty[data-over] {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--text);
+}
+
+.toasts {
+  position: fixed;
+  right: 0;
+  bottom: 5.25rem;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  justify-items: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 0.625rem 1.125rem;
+  border-radius: 1.5rem;
+  background: #f1f6f3;
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
+  color: #0c1410;
+  font-weight: 600;
+  text-align: center;
+  animation: rise 0.45s var(--spring);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.94);
+  }
+}
+
+.bone {
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--edge);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.failed {
+  display: grid;
+  place-content: center;
+  min-height: 100dvh;
+  padding: 2rem;
+  text-align: center;
+}
+
+@media (max-width: 47.5rem) {
+  .desk,
+  .desk:not([data-library]) {
+    grid-template:
+      "library" auto
+      "toolbar" auto
+      "panes" minmax(0, 1fr)
+      "tray" auto / minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .desk:not([data-library]) .library {
+    display: grid;
+  }
+
+  .toolbar {
+    min-height: 0;
+  }
+
+  /* One playlist at a time, with the next one peeking in from the side. */
+  .panes,
+  .panes[data-views] {
+    display: flex;
+    margin: 0 -0.5rem;
+    padding: 0 0.5rem;
+    overflow: auto hidden;
+    scroll-padding: 0.5rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .panes > * {
+    flex: 0 0 min(88%, 26rem);
+    scroll-snap-align: start;
+  }
+
+  .panes[data-views="1"] > * {
+    flex-basis: 100%;
+  }
+
+  /* Snapping would fight the scrolling that a drag does near an edge. */
+  :global([data-dragging]) .panes {
+    scroll-snap-type: none;
+  }
+}
+
+/* A short window, such as a zoomed-in one: let the page scroll and keep the lists usable. */
+@media (max-height: 34rem) {
+  .desk,
+  .desk:not([data-library]) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .panes {
+    height: 24rem;
+  }
+}
+
+@media (max-height: 34rem) and (min-width: 47.5625rem) {
+  .panes[data-views="4"],
+  .panes[data-views="6"] {
+    height: 44rem;
+  }
+}

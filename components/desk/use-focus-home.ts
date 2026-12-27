@@ -1,0 +1,31 @@
+import { useEffect, useRef } from "react";
+
+/**
+ * Focus falls to the top of the page when the button that has it disappears,
+ * which leaves a keyboard user lost. This moves it to the nearest thing marked
+ * `data-focus-home` instead: the song list it was in, or the tray.
+ */
+export function useFocusHome(): void {
+  const last = useRef<HTMLElement | null>(null);
+  const home = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const onFocus = ({ target }: FocusEvent) => {
+      last.current = target as HTMLElement;
+      // A dialog comes and goes, so remember what is behind it.
+      if (!last.current.closest("dialog")) home.current = last.current.closest("[data-focus-home]");
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, []);
+
+  // After every render, because any of them can remove a button.
+  useEffect(() => {
+    if (document.activeElement !== document.body || !last.current || last.current.isConnected) return;
+    const place =
+      document.querySelector<HTMLElement>("dialog[open]") ??
+      (home.current?.isConnected ? home.current : document.querySelector("[data-focus-home]"));
+    const target = place?.querySelector<HTMLElement>("[role=listbox], [data-first-focus]") ?? place;
+    target?.focus({ preventScroll: true });
+  });
+}

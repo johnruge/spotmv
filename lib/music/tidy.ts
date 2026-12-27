@@ -16,6 +16,11 @@ const COMPARE: Record<SortKey, (a: PlaylistItem, b: PlaylistItem) => number> = {
   added: (a, b) => Date.parse(a.addedAt) - Date.parse(b.addedAt),
 };
 
+/** Sorting writes the whole playlist again, and local files can't be added back. */
+export function canSort({ id, items }: TrackList): boolean {
+  return id !== LIKED_SONGS && items.every(({ track }) => track.kind !== "local");
+}
+
 /**
  * Puts a playlist in order. Tracks that tie stay in the order they are in now.
  *
@@ -24,7 +29,7 @@ const COMPARE: Record<SortKey, (a: PlaylistItem, b: PlaylistItem) => number> = {
  */
 export function planSort(list: TrackList, key: SortKey, descending = false): Plan {
   refuseLikedSongs(list);
-  if (list.items.some(({ track }) => track.kind === "local")) {
+  if (!canSort(list)) {
     throw new Error("A playlist with local files can't be sorted: they can't be added back");
   }
 

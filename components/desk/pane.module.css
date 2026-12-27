@@ -1,0 +1,305 @@
+.pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--tint) 62%, transparent), transparent 11rem),
+    var(--glass);
+  box-shadow: var(--edge), var(--shadow);
+  container: pane / inline-size;
+  transition: box-shadow 0.2s ease, transform 0.35s var(--ease);
+  animation: appear 0.4s var(--ease) backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.985);
+  }
+}
+
+.pane:focus {
+  outline: none;
+}
+
+.pane[data-over="ready"] {
+  box-shadow: var(--edge), inset 0 0 0 2px var(--green), 0 0 4rem -0.75rem rgb(30 215 96 / 0.6);
+  transform: scale(1.008);
+}
+
+.pane[data-over="refused"] {
+  box-shadow: var(--edge), inset 0 0 0 2px rgb(255 196 107 / 0.6);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 0.625rem 0.625rem 0.875rem;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.art {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.heading h2 {
+  overflow: hidden;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heading p {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tools {
+  display: flex;
+  align-self: flex-start;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--quiet);
+}
+
+.tool:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--text);
+}
+
+.filter {
+  min-height: 2.125rem;
+  margin: 0 0.875rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.delta {
+  display: flex;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta [data-kind="in"] {
+  color: var(--green-bright);
+}
+
+.delta [data-kind="out"] {
+  color: var(--amber);
+}
+
+.artists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0 0.875rem 0.625rem;
+}
+
+.artist {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.4375rem 0.3125rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--green-soft);
+  color: var(--green-bright);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.artist:hover {
+  background: rgb(30 215 96 / 0.26);
+}
+
+.artist b {
+  min-width: 1.25rem;
+  padding: 0 0.3125rem;
+  border-radius: 1rem;
+  background: var(--green);
+  color: var(--on-green);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.scroller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/* Leaves room to scroll the last songs out from under the selection bar. */
+.pane:has(.selection) .scroller {
+  padding-bottom: 3.25rem;
+  scroll-padding-bottom: 3.5rem;
+}
+
+.landing {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 100%;
+  padding: 1.5rem;
+  color: var(--quiet);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.empty h3 {
+  margin: 0.75rem 0 0.125rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.selection {
+  position: absolute;
+  right: 0.625rem;
+  bottom: 0.625rem;
+  left: 0.625rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: calc(100% - 1.25rem);
+  margin: 0 auto;
+  padding: 0.3125rem 0.3125rem 0.3125rem 0.875rem;
+  border-radius: 1.5rem;
+  background: #2c3833;
+  box-shadow: var(--edge), 0 0.75rem 1.5rem rgb(0 0 0 / 0.45);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  animation: rise 0.28s var(--ease);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+.selection b {
+  flex: none;
+  margin-right: 0.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.selection button {
+  display: flex;
+  align-items: center;
+  height: 1.875rem;
+  padding: 0 0.6875rem;
+  border-radius: 1rem;
+  font-weight: 600;
+  white-space: pre;
+}
+
+.selection button:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.selection button:last-child {
+  padding: 0 0.5rem;
+}
+
+.promise {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 3;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 1rem;
+  border-radius: 1.5rem;
+  background: var(--green);
+  box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 0.4);
+  color: var(--on-green);
+  font-weight: 650;
+  text-align: center;
+  transform: translateX(-50%);
+  width: max-content;
+  pointer-events: none;
+}
+
+.promise small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+@media (hover: none) {
+  .promise small {
+    display: none;
+  }
+}
+
+.pane[data-over="refused"] .promise {
+  background: var(--amber);
+}
+
+@container pane (max-width: 21rem) {
+  .selection span {
+    display: none;
+  }
+}
+
+/* The name matters more than the picture. */
+@container pane (max-width: 17rem) {
+  .length,
+  .header .art {
+    display: none;
+  }
+}
+
+[data-density="compact"] .art {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+[data-density="compact"] .header {
+  padding: 0.625rem 0.5rem 0.5rem 0.75rem;
+}
+
+[data-density="compact"] .heading h2 {
+  font-size: 1rem;
+}

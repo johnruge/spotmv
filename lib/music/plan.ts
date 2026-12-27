@@ -1,4 +1,4 @@
-import { writeLimit, type MusicService, type PlaylistItem } from "./service";
+import { LIKED_SONGS, writeLimit, type MusicService, type PlaylistItem } from "./service";
 
 /** A playlist, or Liked Songs, with everything in it. */
 export interface TrackList {
@@ -50,4 +50,18 @@ export function inBatches(
     writes.push({ kind, listId, uris: uris.slice(start, start + size) });
   }
   return writes;
+}
+
+/** What a list holds after a write, by URI. */
+export function afterWrite(uris: readonly string[], write: Write): readonly string[] {
+  switch (write.kind) {
+    case "add":
+      // Liked Songs has the newest at the top.
+      if (write.listId === LIKED_SONGS) return [...write.uris, ...uris];
+      return uris.toSpliced(write.position ?? uris.length, 0, ...write.uris);
+    case "remove":
+      return uris.filter((uri) => !write.uris.includes(uri));
+    case "replace":
+      return write.uris;
+  }
 }

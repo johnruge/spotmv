@@ -1,0 +1,277 @@
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { albumsOf, Mosaic } from "@/components/ui/cover";
+import { tintOf } from "@/components/ui/cover-art";
+import { Icon } from "@/components/ui/icons";
+import { SearchField } from "@/components/ui/search-field";
+import { canMove } from "@/lib/music/move";
+import type { TrackList as List } from "@/lib/music/plan";
+import { artistsIn, matcher, matchesTrack } from "@/lib/music/search";
+import { LIKED_SONGS, type Playlist } from "@/lib/music/service";
+import type { Change } from "@/lib/music/staging";
+import { planRemoveDuplicates } from "@/lib/music/tidy";
+import { useBeginDrag, type Drag } from "./drag";
+import styles from "./pane.module.css";
+import { Popover } from "./popover";
+import { TrackList } from "./track-list";
+import { formatLength, songs, SORTS } from "./words";
+
+const NONE: ReadonlySet<string> = new Set();
+
+export interface PaneProps {
+  readonly slot: number;
+  readonly playlist: Playlist;
+  /** What it will hold once the waiting changes are saved. Undefined if it can't be opened. */
+  readonly list: List | undefined;
+  readonly saved: List | undefined;
+  /** Only while something is dragged over it. */
+  readonly drag: Drag | null;
+  readonly selected: ReadonlySet<string> | null;
+  readonly helpId: string;
+  onSelect(uris: readonly string[]): void;
+  onSend(uris: readonly string[], copy: boolean): void;
+  onChange(change: Change): void;
+  onClose(): void;
+}
+
+/** One open playlist. */
+export function Pane(props: PaneProps) {
+  const { slot, playlist, list, saved, drag, selected, helpId, onSelect, onSend, onClose } = props;
+  const { id, name } = playlist;
+  const beginDrag = useBeginDrag();
+  const [filter, setFilter] = useState("");
+  const all = useMemo(() => list?.items ?? [], [list]);
+  const albums = useMemo(() => albumsOf(all), [all]);
+  const matches = useMemo(() => matcher(filter), [filter]);
+  const shown = useMemo(
+    () => (matches ? all.filter(({ track }) => matchesTrack(matches, track)) : all),
+    [all, matches],
+  );
+  const artists = useMemo(
+    () => (matches && list ? artistsIn([list]).filter((a) => matches(a.name)).slice(0, 3) : []),
+    [matches, list],
+  );
+  const arriving = useMemo(() => {
+    const before = new Set(saved?.items.map(({ track }) => track.uri));
+    return new Set(all.map(({ track }) => track.uri).filter((uri) => !before.has(uri)));
+  }, [all, saved]);
+  // Counted in rows, so removing a song that's in here twice counts as two.
+  const added = all.filter(({ track }) => arriving.has(track.uri)).length;
+  const leaving = (saved?.items.length ?? 0) + added - all.length;
+
+  const length = all.reduce((sum, { track }) => sum + track.durationMs, 0);
+  // Only songs still on screen count as selected, so a hidden one never moves by surprise.
+  const chosen = useMemo(() => {
+    if (!selected) return NONE;
+    return new Set(shown.map(({ track }) => track.uri).filter((uri) => selected.has(uri)));
+  }, [selected, shown]);
+
+  return (
+    <section
+      className={styles.pane}
+      aria-label={name}
+      style={{ "--tint": tintOf(id, saved?.items) } as CSSProperties}
+      tabIndex={-1}
+      data-focus-home
+      data-slot={slot}
+      data-drop-list={id}
+      data-over={drag ? (drag.refusal === null ? "ready" : "refused") : undefined}
+    >
+      <header
+        className={styles.header}
+        onPointerDown={(event) => {
+          if ((event.target as HTMLElement).closest("button, input")) return;
+          beginDrag(event, () => ({ kind: "playlist", id, name, albums }));
+        }}
+      >
+        <Mosaic albums={albums} liked={id === LIKED_SONGS} className={styles.art} />
+        <div className={styles.heading}>
+          <h2>{name}</h2>
+          <p>
+            {songs(list ? all.length : playlist.total)}
+            {list && all.length > 0 && <span className={styles.length}> · {formatLength(length)}</span>}
+          </p>
+        </div>
+        <div className={styles.tools}>
+          {list && <PaneMenu {...props} list={list} onSelectAll={() => onSelect(movableUris(all))} />}
+          <button type="button" className={styles.tool} aria-label={`Close ${name}`} onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
+      </header>
+
+      {list && all.length > 0 && (
+        <SearchField
+          className={styles.filter}
+          label={`Find in ${name}`}
+          placeholder="Find in this playlist"
+          value={filter}
+          onChange={setFilter}
+        >
+          {(added > 0 || leaving > 0) && (
+            <span className={styles.delta}>
+              {added > 0 && <span data-kind="in">+{added}</span>}
+              {leaving > 0 && <span data-kind="out">−{leaving}</span>}
+              <span className="visually-hidden">waiting to be saved</span>
+            </span>
+          )}
+        </SearchField>
+      )}
+
+      {artists.length > 0 && (
+        <ul className={styles.artists} aria-label="Artists found">
+          {artists.map((artist) => (
+            <li key={artist.name}>
+              <button
+                type="button"
+                className={styles.artist}
+                title={`Drag every song by ${artist.name}, or click to choose where they go`}
+                onPointerDown={(event) =>
+                  beginDrag(event, () => ({ kind: "tracks", from: id, tracks: artist.tracks }))
+                }
+                onClick={() => onSend(artist.tracks.map(({ uri }) => uri), false)}
+              >
+                <Icon name="person" size={15} />
+                {artist.name}
+                <b>{artist.tracks.length}</b>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className={styles.scroller} data-scroller>
+        {!list ? (
+          <Empty icon="lock" title="Only the owner can open this playlist">
+            Spotify keeps its songs private from other apps.
+          </Empty>
+        ) : all.length === 0 ? (
+          <Empty icon="plus" title="Nothing here yet">
+            Drag some songs in to get it started.
+          </Empty>
+        ) : shown.length === 0 ? (
+          <Empty icon="search" title="No matches">
+            Nothing in {name} matches “{filter}”.
+          </Empty>
+        ) : (
+          <TrackList
+            listId={id}
+            name={name}
+            items={shown}
+            filter={filter}
+            arriving={arriving}
+            selected={chosen}
+            helpId={helpId}
+            onSelect={onSelect}
+            onToggle={(uri) => {
+              // Works on the whole selection, including songs the filter hides.
+              const all = new Set(selected);
+              if (!all.delete(uri)) all.add(uri);
+              onSelect([...all]);
+            }}
+            onSend={onSend}
+          />
+        )}
+        <span className={styles.landing} data-landing-spot />
+      </div>
+
+      {chosen.size > 0 && !drag && (
+        <div className={styles.selection} role="group" aria-label="Selected songs">
+          <b>
+            {chosen.size}
+            <span> selected</span>
+          </b>
+          <button type="button" title="Move to a playlist (M)" onClick={() => onSend([...chosen], false)}>
+            Move<span> to…</span>
+          </button>
+          <button type="button" title="Copy to a playlist (C)" onClick={() => onSend([...chosen], true)}>
+            Copy<span> to…</span>
+          </button>
+          <button type="button" aria-label="Clear selection" onClick={() => onSelect([])}>
+            <Icon name="close" size={15} />
+          </button>
+        </div>
+      )}
+
+      {drag && drag.payload.kind !== "playlist" && (
+        <p className={styles.promise}>
+          {drag.refusal ??
+            `${drag.copy ? "Copy" : "Move"} ${songs(drag.payload.tracks.length)} here`}
+          {!drag.refusal && !drag.copy && <small>Hold Alt or ⌥ to copy instead</small>}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PaneMenu({
+  playlist: { id, name },
+  list,
+  onChange,
+  onSelectAll,
+}: PaneProps & { list: List; onSelectAll(): void }) {
+  const liked = id === LIKED_SONGS;
+  const extra = useMemo(() => {
+    if (liked) return 0;
+    const [count] = planRemoveDuplicates(list).counts;
+    return count ? count.before - count.after : 0;
+  }, [liked, list]);
+  const hasLocalFiles = list.items.some(({ track }) => track.kind === "local");
+
+  return (
+    <Popover label={`Options for ${name}`} icon="more" className={styles.tool}>
+      <button type="button" disabled={list.items.length === 0} onClick={() => onSelectAll()}>
+        Select every song
+      </button>
+      {liked ? (
+        <p>Spotify always keeps Liked Songs newest first, so they can’t be sorted.</p>
+      ) : (
+        <>
+          <button
+            type="button"
+            disabled={extra === 0}
+            onClick={() => onChange({ kind: "dedupe", listId: id })}
+          >
+            {extra === 0 ? "No duplicates" : `Remove ${extra === 1 ? "1 duplicate" : `${extra} duplicates`}`}
+          </button>
+          <h3>Sort</h3>
+          {hasLocalFiles ? (
+            <p>This playlist has local files, which Spotify can’t add back in a new order.</p>
+          ) : (
+            SORTS.map(({ key, descending, label }) => (
+              <button
+                key={label}
+                type="button"
+                disabled={list.items.length < 2}
+                onClick={() => onChange({ kind: "sort", listId: id, key, descending })}
+              >
+                {label}
+              </button>
+            ))
+          )}
+        </>
+      )}
+    </Popover>
+  );
+}
+
+function Empty({
+  icon,
+  title,
+  children,
+}: {
+  icon: "lock" | "plus" | "search";
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.empty}>
+      <Icon name={icon} size={26} />
+      <h3>{title}</h3>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+function movableUris(all: List["items"]): string[] {
+  return all.filter(({ track }) => canMove(track)).map(({ track }) => track.uri);
+}

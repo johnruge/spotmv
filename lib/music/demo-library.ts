@@ -14,6 +14,18 @@ const ARTISTS = [
   "Velvet Almanac",
 ] as const;
 
+/** Three albums for each artist, in the same order as ARTISTS. */
+const ALBUMS = [
+  ["Small Hours Lending Library", "Paper Weather", "Lights for the Walk Home"],
+  ["Tidewater", "The Long Exhale", "Rooms I Kept"],
+  ["Windfall", "Tin Season", "Ladders"],
+  ["Low Water Mark", "Postcards from the Pier", "Undertow Etiquette"],
+  ["Corner Shop Sunrise", "Avenue B-Sides", "Everyone's Awake"],
+  ["Almond Disco", "Sugar Rush Hour", "Second Dessert"],
+  ["Static Bloom", "Evergreen Noise", "Soft Interference"],
+  ["Pages in Velvet", "Moon Tables", "A Calendar of Small Storms"],
+] as const;
+
 const FIRST_WORDS = [
   "Borrowed", "Quiet", "Copper", "Midnight", "Salted", "Folding",
   "Second", "Hollow", "Electric", "Lemon", "Distant", "Slow",
@@ -35,7 +47,7 @@ const SONGS: readonly Track[] = FIRST_WORDS.flatMap((first, i) =>
       kind: "song",
       name: `${first} ${second}`,
       artists: n % 9 === 0 ? [artist, guest] : [artist],
-      album: `${pick(SECOND_WORDS, n % ARTISTS.length)} Songs`,
+      album: pick(pick(ALBUMS, n), i),
       durationMs: 150_000 + ((n * 7_919) % 150_000),
       playable: true,
     };
@@ -50,7 +62,7 @@ const UNPLAYABLE: Track = {
 };
 
 /** Same name and artist as a song above, but a different URI: not a duplicate. */
-const REISSUE: Track = { ...pick(SONGS, 4), uri: uri("track", 901), album: "Weather (Reissue)" };
+const REISSUE: Track = { ...pick(SONGS, 4), uri: uri("track", 901), album: "Corner Shop Sunrise (Reissue)" };
 
 const EPISODE: Track = {
   uri: uri("episode", 1),
@@ -95,11 +107,32 @@ export const DEMO_LIBRARY: FakeLibrary = {
       owned: true,
       items: items([pick(SONGS, 30), EPISODE, UNPLAYABLE, LOCAL_FILE, pick(SONGS, 41)]),
     },
+    {
+      id: id("lateshift"),
+      name: "Late shift",
+      owned: true,
+      items: items(SONGS.filter((_, n) => n % 5 === 2)),
+    },
+    {
+      id: id("gym"),
+      name: "Gym, no skips",
+      owned: true,
+      items: items(SONGS.filter((_, n) => n % 8 === 5 || n % 8 === 4).slice(6, 30)),
+    },
+    {
+      id: id("sunday"),
+      name: "Slow Sunday",
+      owned: true,
+      items: items(SONGS.filter((_, n) => n % 8 === 1 || n % 8 === 7).slice(4, 26)),
+    },
     { id: id("empty"), name: "New playlist", owned: true, items: [] },
     { id: id("followed"), name: "A friend's mix", owned: false, items: items(SONGS.slice(60, 80)) },
   ],
   likedSongs: items(SONGS.filter((_, n) => n % 2 === 0)).reverse(),
 };
+
+/** The playlists the demo starts with. */
+export const DEMO_OPEN = [id("roadtrip"), id("sunday"), id("empty")];
 
 /** Items added one a day, oldest first. */
 function items(tracks: readonly Track[]): PlaylistItem[] {

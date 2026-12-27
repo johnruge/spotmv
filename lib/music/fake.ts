@@ -108,7 +108,16 @@ export class FakeMusicService implements MusicService {
     if (id === LIKED_SONGS) {
       throw new MusicError("invalid_request", "Liked Songs can't be replaced");
     }
-    this.write(this.findOwned(id), this.newItems(id, uris));
+    const playlist = this.findOwned(id);
+    // Spotify keeps the date added of a track that was already there.
+    const dates = new Map(playlist.items.map((item) => [item.track.uri, item.addedAt]));
+    this.write(
+      playlist,
+      this.newItems(id, uris).map(({ track, addedAt }) => ({
+        track,
+        addedAt: dates.get(track.uri) ?? addedAt,
+      })),
+    );
   }
 
   /** The only place anything changes, reached once a request is known to be valid. */

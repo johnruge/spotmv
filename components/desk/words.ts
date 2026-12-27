@@ -1,0 +1,65 @@
+import type { Step } from "@/lib/music/staging";
+import type { SortKey } from "@/lib/music/tidy";
+
+export function songs(count: number): string {
+  return count === 1 ? "1 song" : `${count} songs`;
+}
+
+export function playlists(count: number): string {
+  return count === 1 ? "1 playlist" : `${count} playlists`;
+}
+
+export function changesCount(count: number): string {
+  return count === 1 ? "1 change" : `${count} changes`;
+}
+
+export function formatTime(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return `${hours ? `${hours}:${pad(minutes)}` : minutes}:${pad(seconds % 60)}`;
+}
+
+/** "2 hr 14 min", for how long a playlist lasts. */
+export function formatLength(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
+}
+
+export const SORTS: readonly { key: SortKey; descending: boolean; label: string }[] = [
+  { key: "duration", descending: false, label: "Shortest first" },
+  { key: "duration", descending: true, label: "Longest first" },
+  { key: "title", descending: false, label: "Title, A to Z" },
+  { key: "artist", descending: false, label: "Artist, A to Z" },
+  { key: "added", descending: true, label: "Newest added first" },
+  { key: "added", descending: false, label: "Oldest added first" },
+];
+
+export function sortLabel(key: SortKey, descending: boolean): string {
+  return SORTS.find((sort) => sort.key === key && sort.descending === descending)?.label ?? key;
+}
+
+/** What a change does, in a few words. */
+export function describe({ change, plan, songs: count }: Step, nameOf: (id: string) => string): string {
+  switch (change.kind) {
+    case "move":
+      return `Move ${songs(count)} from ${nameOf(change.from)} to ${nameOf(change.to)}`;
+    case "copy":
+      return `Copy ${songs(count)} from ${nameOf(change.from)} to ${nameOf(change.to)}`;
+    case "collect":
+      return change.copy
+        ? `Copy ${songs(count)} by ${change.artist} to ${nameOf(change.to)}`
+        : `Gather ${songs(count)} by ${change.artist} from ${playlists(sourceCount(plan))} into ${nameOf(change.to)}`;
+    case "sort":
+      return `Sort ${nameOf(change.listId)}: ${sortLabel(change.key, change.descending)}`;
+    case "dedupe": {
+      const extra = plan.counts.reduce((sum, { before, after }) => sum + before - after, 0);
+      return `Remove ${extra === 1 ? "1 duplicate" : `${extra} duplicates`} from ${nameOf(change.listId)}`;
+    }
+  }
+}
+
+function sourceCount({ writes }: Step["plan"]): number {
+  return new Set(writes.filter(({ kind }) => kind === "remove").map(({ listId }) => listId)).size;
+}
