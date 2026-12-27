@@ -275,12 +275,16 @@
 /* As wide as its column, so there is more to click. */
 .columns button {
   overflow: hidden;
+  padding: 0;
   border-radius: 0.25rem;
   text-align: left;
   white-space: nowrap;
 }
 
 .columns button:last-child {
+  /* Room for the arrow, so that the others stay put when it appears. */
+  flex: none;
+  width: 3.25rem;
   text-align: right;
 }
 

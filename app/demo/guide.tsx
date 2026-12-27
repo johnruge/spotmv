@@ -20,7 +20,7 @@ const STEPS: Record<Progress, Step> = {
   },
   waiting: { says: "Check it before it’s saved", from: '[data-guide="review"]' },
   saved: { says: "Changed your mind? Put it all back", from: '[data-guide="undo"]' },
-  done: { says: "You can sort a playlist too", from: '[data-slot] [data-guide="sort"]' },
+  done: { says: "Try sorting a playlist", from: '[data-slot] [data-guide="sort"]' },
 };
 
 /** How long after the last touch or click the pointer comes back. */

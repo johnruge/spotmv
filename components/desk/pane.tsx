@@ -294,7 +294,7 @@ function Columns({ playlist: { id, name }, list, onChange }: PaneProps & { list:
           key={key}
           type="button"
           disabled={!sortable}
-          aria-label={`Sort ${name} by ${by}${up ? ", the other way around" : ""}`}
+          aria-label={`${label}${up ? ", in order" : down ? ", in reverse order" : ""}. Sort ${name} by ${by}`}
           title={sortable ? `Sort by ${by}` : undefined}
           onClick={() => onChange({ kind: "sort", listId: id, key, descending: up })}
         >

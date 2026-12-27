@@ -140,9 +140,10 @@ test("sorting shows the songs in their new order, and clicking a heading turns i
   expect(shortestFirst).toHaveLength(28);
   expect(shortestFirst).toEqual(shortestFirst.toSorted((a, b) => a - b));
 
-  await page.getByRole("button", { name: "Sort Road trip by length" }).click();
+  await page.getByRole("button", { name: "Time, in order. Sort Road trip by length" }).click();
   expect(await lengths()).toEqual(shortestFirst.toReversed());
-  await expect(page.getByRole("group", { name: "Changes" })).toContainText("Sort Road trip by length");
+  // Turning it around replaces the first sort, so the playlist is only written once.
+  await expect(page.getByRole("button", { name: "Review 1 change" })).toBeVisible();
 });
 
 test("someone else's playlist refuses songs", async ({ page }) => {
