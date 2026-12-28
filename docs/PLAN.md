@@ -6,6 +6,8 @@ drag songs or a whole artist between them, review the changes, confirm, undo.
 This file is the source of truth for what gets built and in what order. Each
 task below is one pull request. To change direction, edit this file.
 
+Every task so far is done. Ideas for what could come next are at the end.
+
 ## Decisions
 
 | Question | Choice | Why |
@@ -131,6 +133,8 @@ steps that happen outside the code.
 - [x] **19 Easier on a phone.** Two playlists at a time with smaller cards, and every
   playlist within reach along the top while something is being dragged. (needs 08f)
 - [x] **20 Quicker pointer.** The demo shows what to do as soon as it opens. (needs 13)
+- [x] **21 Docs up to date.** The README covers everything the app does now, and it
+  and the set-up page say how to get a newer version.
 
 ### Later, not planned yet
 

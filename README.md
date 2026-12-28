@@ -2,9 +2,13 @@
 
 Move every song by an artist from one Spotify playlist to another in one drag.
 
-You can open up to six playlists side by side, sort them, remove duplicates, and
-gather an artist's songs from your whole library. Nothing is saved until you've
-seen what will change and applied it, and you can undo it afterwards.
+- Open up to six playlists side by side, or two on a phone.
+- Gather an artist's songs from your whole library.
+- Sort a playlist, remove duplicates, or move and copy every song in it.
+- Compare two playlists, and see what one is made of.
+
+Nothing is saved until you've seen what will change and applied it, and you can
+undo it afterwards.
 
 **[Try the demo](https://spotmv.vercel.app/demo)**. It uses mock playlists. To
 edit your own, run it on your computer with the steps below.
@@ -38,6 +42,14 @@ about ten minutes and needs Spotify Premium. The
 
 Already have a `.env` from the command-line version? It works as it is.
 
+To get a newer version later, stop it with Ctrl+C, then:
+
+```bash
+git pull
+npm ci
+npm run mine
+```
+
 Your sign-in and history are encrypted in `.spotmv/`, which git ignores, and the
 key is in `~/.config/spotmv/`. The app only answers to your own computer.
 
@@ -57,7 +69,9 @@ for. If you reach that, spotmv stops and says when to come back.
 - `lib/spotify/`: signing in and talking to the real Spotify, on the server only.
 - `components/desk/`: the editing screen. Start at `desk.tsx`. `drag.tsx` and
   `swarm.ts` do the dragging.
-- `app/`: the pages.
+- `components/landing/`: the moving picture of the app on the home page.
+- `app/`: the pages. The pointer that guides you through the demo is in
+  `app/demo/guide.tsx`.
 
 ## Development
 

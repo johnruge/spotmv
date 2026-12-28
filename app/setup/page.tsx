@@ -127,6 +127,13 @@ export default function SetupPage() {
               </dd>
             </div>
             <div>
+              <dt>Getting a newer version</dt>
+              <dd>
+                Stop spotmv with Ctrl+C. Then run <code>git pull</code>, <code>npm ci</code> and{" "}
+                <code>npm run mine</code>, one after another.
+              </dd>
+            </div>
+            <div>
               <dt>What’s kept on your computer</dt>
               <dd>
                 Your sign-in and history, both encrypted. Disconnecting deletes them. Nothing is sent
