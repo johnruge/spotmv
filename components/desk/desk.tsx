@@ -10,7 +10,7 @@ import type { MusicError, MusicService } from "@/lib/music/service";
 import styles from "./desk.module.css";
 import { DragProvider, useDrag, type Drag, type Payload, type Target } from "./drag";
 import { Compare } from "./compare";
-import { closeIn, openAt, openIn, resize, SMALL_VIEWS, type Slots } from "./layouts";
+import { closeIn, fit, openAt, openIn, resize, SMALL_VIEWS, type Slots } from "./layouts";
 import { History } from "./history";
 import { LibraryPanel, type LibraryState } from "./library";
 import { Pane } from "./pane";
@@ -37,7 +37,7 @@ interface Props {
   readonly history: HistoryStore;
   /** Whether changes are allowed yet, and how to ask. Left out where they always are. */
   readonly permission?: Permission;
-  /** The playlists to start with. Null leaves a place empty. Without it, the first few open. */
+  /** The playlists to start with. Null leaves a place empty. Without it, the first two open. */
   readonly initialOpen?: Slots;
   /** An artist worth searching for, to show how it works. */
   readonly suggestion?: string;
@@ -51,14 +51,14 @@ interface Props {
 
 /** The whole editing screen. It works with any MusicService. */
 export function Desk({ service, history, permission, initialOpen, suggestion, onProgress, onOpen, children }: Props) {
-  const [chosen, setSlots] = useState<Slots | null>(initialOpen ?? null);
+  const [chosen, setSlots] = useState<Slots | null>(initialOpen ? fit(initialOpen) : null);
   const desk = useDesk(service, history, permission ?? null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const { library, projection, stage, say } = desk;
   const small = useSmall();
   const slots = useMemo(() => {
-    const first = library.status === "ready" ? library.playlists.filter(({ owned }) => owned).slice(0, 3) : [];
-    const all = chosen ?? resize(first.map(({ id }) => id), 3);
+    const first = library.status === "ready" ? library.playlists.filter(({ owned }) => owned).slice(0, 2) : [];
+    const all = chosen ?? fit(first.map(({ id }) => id));
     return small ? resize(all, SMALL_VIEWS) : all;
   }, [chosen, library, small]);
 

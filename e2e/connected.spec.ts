@@ -24,6 +24,7 @@ async function connect(page: Page): Promise<void> {
 
 test("connecting, moving an artist for real, going back and disconnecting", async ({ page, context }) => {
   await connect(page);
+  await page.getByRole("button", { name: /^Short walk/ }).click();
 
   await page.getByRole("button", { name: "Move The Odds to a playlist" }).nth(1).click();
   await page.keyboard.type("short");

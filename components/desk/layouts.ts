@@ -1,8 +1,8 @@
 /** How many playlists fit on a phone, one above the other. */
 export const SMALL_VIEWS = 2;
 
-/** How many playlists can be open at once. */
-export const VIEW_COUNTS = [1, 2, 3, 4, 6] as const;
+/** How many playlists can be open at once: two to move between, or four to sort into. */
+export const VIEW_COUNTS = [2, 4] as const;
 
 /** One entry for each place on the desk: a playlist id, or null if it's empty. */
 export type Slots = readonly (string | null)[];
@@ -13,6 +13,11 @@ export function resize(slots: Slots, count: number): Slots {
   // Without anything to squeeze, everything keeps its place.
   const kept = slots.length <= count ? slots : open.slice(0, count);
   return [...kept, ...Array<null>(count - kept.length).fill(null)];
+}
+
+/** Changes the number of places to one that's offered. A tab can remember one that no longer is. */
+export function fit(slots: Slots): Slots {
+  return resize(slots, VIEW_COUNTS.find((count) => count >= slots.length) ?? VIEW_COUNTS[1]);
 }
 
 /** Opens a playlist in a free place, making room if there is none and `most` allows it. */

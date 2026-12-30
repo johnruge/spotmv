@@ -130,6 +130,7 @@ test("the pointer shows what to try next, and never gets in the way", async ({ p
 });
 
 test("sorting shows the songs in their new order, and clicking a heading turns it around", async ({ page }) => {
+  await page.getByRole("button", { name: "2 playlists" }).click();
   await page.getByRole("button", { name: "Sort Road trip" }).click();
   await page.getByRole("button", { name: "Length, shortest first" }).click();
   const lengths = async () => {
@@ -198,13 +199,17 @@ test("someone else's playlist refuses songs", async ({ page }) => {
   await expect(pane(page, "Road trip")).toContainText("28 songs");
 });
 
-test("up to six playlists open side by side", async ({ page }) => {
-  await page.getByRole("button", { name: /^Rainy day/ }).click();
+test("two playlists open side by side, and a third makes room for four", async ({ page }) => {
+  const open = page.getByRole("heading", { level: 2 });
+  await expect(open).toHaveText(["Road trip", "Slow Sunday", "Rainy day", "New playlist"]);
+  await page.getByRole("button", { name: "2 playlists" }).click();
+  await expect(open).toHaveText(["Road trip", "Slow Sunday"]);
   await page.getByRole("button", { name: /^Late shift/ }).click();
+  await expect(page.getByRole("button", { name: "4 playlists" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /^Rainy day/ }).click();
+  // With every place taken, the last one changes.
   await page.getByRole("button", { name: /^Gym, no skips/ }).click();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Road trip", "Slow Sunday", "New playlist", "Rainy day", "Late shift", "Gym, no skips",
-  ]);
+  await expect(open).toHaveText(["Road trip", "Slow Sunday", "Late shift", "Gym, no skips"]);
 });
 
 async function showSongs(page: Page): Promise<void> {

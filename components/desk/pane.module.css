@@ -106,7 +106,7 @@
 }
 
 /* A large cover, with the name along its foot and the buttons above. */
-[data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .header {
+[data-density="comfortable"] [data-views="2"] .header {
   display: grid;
   grid-template: "art tools" 1fr "art heading" auto / auto minmax(0, 1fr);
   gap: 0;
@@ -138,7 +138,7 @@
   }
 }
 
-[data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
+[data-density="comfortable"] [data-views="2"] .promise[data-top] {
   top: 0.4375rem;
   right: 0.5rem;
   left: auto;
@@ -149,7 +149,7 @@
 }
 
 /* That takes the place of the buttons. */
-[data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .pane:has(.promise[data-top]) .tools {
+[data-density="comfortable"] [data-views="2"] .pane:has(.promise[data-top]) .tools {
   visibility: hidden;
 }
 
@@ -159,7 +159,7 @@
     --name: 1.25rem;
   }
 
-  [data-density="comfortable"] :is([data-views="1"], [data-views="2"], [data-views="3"]) .promise[data-top] {
+  [data-density="comfortable"] [data-views="2"] .promise[data-top] {
     top: 0.25rem;
     padding: 0.125rem 0.75rem;
     font-size: 0.75rem;
@@ -295,7 +295,7 @@
   text-align: right;
 }
 
-:is([data-views="4"], [data-views="6"]) .columns {
+[data-views="4"] .columns {
   display: none;
 }
 
@@ -471,7 +471,7 @@
 }
 
 /* Beside the name there is only room for the icon. */
-:is([data-views="4"], [data-views="6"], [data-density="compact"] [data-views]) .sort {
+:is([data-views="4"], [data-density="compact"] [data-views]) .sort {
   padding: 0 0.4375rem;
 
   span {
