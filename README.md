@@ -2,7 +2,7 @@
 
 Move every song by an artist from one Spotify playlist to another in one drag.
 
-- Open up to six playlists side by side, or two on a phone.
+- Open two or four playlists at once, or two on a phone.
 - Gather an artist's songs from your whole library.
 - Sort a playlist, remove duplicates, or move and copy every song in it.
 - Compare two playlists, and see what one is made of.

@@ -135,6 +135,8 @@ steps that happen outside the code.
 - [x] **20 Quicker pointer.** The demo shows what to do as soon as it opens. (needs 13)
 - [x] **21 Docs up to date.** The README covers everything the app does now, and it
   and the set-up page say how to get a newer version.
+- [x] **22 Two or four.** Two playlists to move between, or four to sort into. One, three
+  and six are gone: they were rarely useful. (needs 08f)
 
 ### Later, not planned yet
 
