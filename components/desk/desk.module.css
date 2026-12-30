@@ -80,6 +80,7 @@
 .panes {
   display: grid;
   grid-area: panes;
+  grid-template-columns: repeat(2, minmax(15rem, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: 0.5rem;
   min-width: 0;
@@ -89,16 +90,6 @@
   margin: -0.25rem;
   padding: 0.25rem;
   overflow: auto hidden;
-}
-
-.panes[data-views="2"],
-.panes[data-views="4"] {
-  grid-template-columns: repeat(2, minmax(15rem, 1fr));
-}
-
-.panes[data-views="3"],
-.panes[data-views="6"] {
-  grid-template-columns: repeat(3, minmax(15rem, 1fr));
 }
 
 /* What's waiting, and in the middle what to do about it. */
@@ -258,8 +249,7 @@
   }
 
   /* Two playlists, one above the other. */
-  .panes,
-  .panes[data-views] {
+  .panes {
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -348,8 +338,7 @@
 }
 
 @media (max-height: 34rem) and (min-width: 47.5625rem) {
-  .panes[data-views="4"],
-  .panes[data-views="6"] {
+  .panes[data-views="4"] {
     height: 44rem;
   }
 }

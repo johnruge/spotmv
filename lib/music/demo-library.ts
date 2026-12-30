@@ -106,7 +106,7 @@ export const DEMO_LIBRARY: FakeLibrary = {
 };
 
 /** The playlists the demo starts with. */
-export const DEMO_OPEN = [id("roadtrip"), id("sunday"), id("empty")];
+export const DEMO_OPEN = [id("roadtrip"), id("sunday"), id("rainyday"), id("empty")];
 
 /** Items added one a day, oldest first. */
 function items(tracks: readonly Track[]): PlaylistItem[] {

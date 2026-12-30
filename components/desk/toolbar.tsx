@@ -37,9 +37,9 @@ export function Toolbar({
           <button
             key={n}
             type="button"
-            aria-label={n === 1 ? "1 playlist" : `${n} playlists`}
+            aria-label={`${n} playlists`}
             aria-pressed={n === count}
-            title={n === 1 ? "Show 1 playlist" : `Show ${n} playlists`}
+            title={`Show ${n} playlists`}
             onClick={() => onCount(n)}
           >
             <ViewIcon count={n} />
@@ -63,8 +63,8 @@ export function Toolbar({
 
 /** A small drawing of the desk with this many playlists on it. */
 function ViewIcon({ count }: { count: number }) {
-  const rows = count > 3 ? 2 : 1;
-  const columns = count / rows;
+  const columns = 2;
+  const rows = count / columns;
   const [width, height] = [(20 - (columns - 1) * 1.6) / columns, (14 - (rows - 1) * 1.6) / rows];
   return (
     <svg width="20" height="14" viewBox="0 0 20 14" fill="currentColor" aria-hidden="true">
